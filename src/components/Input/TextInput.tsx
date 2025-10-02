@@ -94,18 +94,12 @@ const TextInputComponent: React.FC<TextInputProps> = ({
                   value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
                   message: `${t('input-email-error-2')}`,
                 }
-              : name == 'password'
-              ? {
-                  value:
-                    /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/,
-                  message: `${t('input-password-error')}`,
-                }
               : undefined,
           minLength:
             name == 'password' || name == 'repassword'
               ? {
-                  value: 8,
-                  message: 'Mật khẩu cần ít nhất 8 kí tự',
+                  value: 6,
+                  message: 'Mật khẩu cần ít nhất 6 kí tự',
                 }
               : undefined,
         }}

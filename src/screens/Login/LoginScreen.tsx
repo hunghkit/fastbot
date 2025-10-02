@@ -7,10 +7,10 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
 } from 'react-native';
-import React, {useState, useEffect} from 'react';
+import React, {useEffect} from 'react';
 import {useDispatch} from 'react-redux';
 import {SafeAreaView} from 'react-native-safe-area-context';
-import {Controller, useForm} from 'react-hook-form';
+import {useForm} from 'react-hook-form';
 import {useTranslation} from 'react-i18next';
 import {RootStackScreenProps} from '../../../@types/navigation';
 import {images} from '../../constants';
@@ -66,8 +66,8 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
       dispatch(
         storeDataAuth({
           loggedIn: true,
-          token: (data.data as any).accessToken,
-          account: (data.data as any).user,
+          token: (data as any).jwt,
+          account: (data as any).user,
           email: control._formValues.email,
         }),
       );
@@ -103,19 +103,14 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
           flexGrow: 1,
         }}>
         <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
-          <View style={{flex: 1}}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginTop: 30 * scaleH,
-                gap: 15 * scaleH,
-              }}>
-              <TouchableOpacity onPress={() => navigation.navigate('Onboard')}>
-                <ArrowLeft />
-              </TouchableOpacity>
-            </View>
-            <Text color={'white'} font="bold" size={24} marginTop={20 * scaleH}>
+          <View style={{flex: 1, justifyContent: 'center'}}>
+            <Text
+              color={'white'}
+              font="bold"
+              size={24}
+              marginTop={20 * scaleH}
+              marginBottom={20 * scaleH}
+              center>
               {t('login')}
             </Text>
             <TextInputComponent
@@ -139,16 +134,6 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
               control={control}
               marginTop={errors.email ? 4 * scaleH : 24 * scaleH}
             />
-            <Text
-              onPress={handleForgetPassword}
-              color={'white'}
-              bold
-              size={16}
-              right
-              marginTop={errors.password ? 4 * scaleH : 24 * scaleH}
-              marginBottom={24 * scaleH}>
-              {t('forgot-password')}
-            </Text>
             <TouchableOpacity
               style={styles.button}
               onPress={handleSubmit(onSubmit)}>
@@ -162,19 +147,6 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
             </TouchableOpacity>
           </View>
         </TouchableWithoutFeedback>
-        <View style={styles.bottomText}>
-          <Text color={COLORS.text} font="medium" size={16}>
-            {t('no-account')}
-            {'  '}
-          </Text>
-          <Text
-            color={COLORS.primaryColor}
-            font="medium"
-            size={16}
-            onPress={handleRegister}>
-            {t('register')}
-          </Text>
-        </View>
       </SafeAreaView>
     </ImageBackground>
   );
@@ -196,6 +168,7 @@ const styles = StyleSheet.create({
   button: {
     height: 53 * scaleH,
     width: '100%',
+    marginTop: 25 * scaleH,
     backgroundColor: COLORS.primaryColor,
     borderRadius: 10 * scaleH,
     justifyContent: 'center',

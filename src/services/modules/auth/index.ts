@@ -7,7 +7,7 @@ export const authApi = api.injectEndpoints({
     login: build.mutation<QueryReturnValue, {email: string; password: string}>({
       query: ({email, password}) => ({
         body: {
-          email: email,
+          identifier: email,
           password: password,
         },
         method: 'POST',

@@ -36,6 +36,7 @@ const OnboardScreen = ({navigation}: RootStackScreenProps<'Onboard'>) => {
     heightLogo.value = withTiming(21 * scaleH, {duration: 2000});
     logoY.value = withTiming(0, {duration: 1000});
   }, []);
+
   return (
     <ImageBackground
       source={images.authen_background}
@@ -96,11 +97,6 @@ const OnboardScreen = ({navigation}: RootStackScreenProps<'Onboard'>) => {
               onPress={handleLogin}>
               <Text color={'black'} center font="bold">
                 Đăng nhập
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.button} onPress={handleRegister}>
-              <Text color={'black'} center font="bold">
-                Đăng ký
               </Text>
             </TouchableOpacity>
           </View>
