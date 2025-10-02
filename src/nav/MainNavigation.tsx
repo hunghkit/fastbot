@@ -14,7 +14,7 @@ import EmailVerifyScreen from '../screens/EmailVerify/EmailVerifyScreen';
 import ResetPassword from '../screens/ResetPassword/ResetPassword';
 import SendEmailScreen from '../screens/ResetPassword/SendEmailScreen';
 import Home from './Home.tsx/Home';
-import SettingScreen from '../screens/Setting/SettingScreen';
+import BotSettingsScreen from '../screens/BotSettings/BotSettingsScreen';
 import OnboardScreen from '../screens/Onboard/OnboardScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import LockScreen from '../screens/Lock/LockScreen';
@@ -56,7 +56,7 @@ const MainNavigation = () => {
         <MainStack.Screen name="Lock" component={LockScreen} />
         <MainStack.Screen
           name="Setting"
-          component={SettingScreen}
+          component={BotSettingsScreen}
           options={{
             gestureEnabled: false,
           }}

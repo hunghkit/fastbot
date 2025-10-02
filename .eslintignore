@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+ios/Pods/
+
+# Build outputs
+android/app/build/
+ios/build/
+*.log
+
+# Metro
+.metro-health-check*
+
+# Generated files
+*.d.ts
+!@types/*.d.ts
+
+# Config files
+babel.config.js
+metro.config.js
+jest.config.js
+react-native.config.js
+
+# Flipper
+ios/Pods/Flipper*/
+
+# Xcode
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/fastbot.xcodeproj/
+ios/fastbot.xcworkspace/
+
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+
+# Patches
+patches/
+
+# Assets
+src/assets/lottie/*.json
