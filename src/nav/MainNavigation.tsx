@@ -1,0 +1,76 @@
+import {StatusBar} from 'react-native';
+import React from 'react';
+import {NavigationContainer} from '@react-navigation/native';
+import {
+  StackNavigationOptions,
+  createStackNavigator,
+  TransitionPresets,
+} from '@react-navigation/stack';
+import {RootStackParamList} from '../../@types/navigation';
+import SplashScreen from '../screens/Splash/SplashScreen';
+import LoginScreen from '../screens/Login/LoginScreen';
+import RegisterScreen from '../screens/Register/RegisterScreen';
+import EmailVerifyScreen from '../screens/EmailVerify/EmailVerifyScreen';
+import ResetPassword from '../screens/ResetPassword/ResetPassword';
+import SendEmailScreen from '../screens/ResetPassword/SendEmailScreen';
+import Home from './Home.tsx/Home';
+import SettingScreen from '../screens/Setting/SettingScreen';
+import OnboardScreen from '../screens/Onboard/OnboardScreen';
+import ProfileScreen from '../screens/Profile/ProfileScreen';
+import LockScreen from '../screens/Lock/LockScreen';
+
+const optionNavigator: StackNavigationOptions = {
+  headerShown: false,
+  animationEnabled: true,
+  ...TransitionPresets.SlideFromRightIOS,
+};
+
+const MainStack = createStackNavigator<RootStackParamList>();
+
+const MainNavigation = () => {
+  return (
+    <NavigationContainer>
+      <StatusBar
+        backgroundColor="transparent"
+        translucent
+        barStyle={'light-content'}
+      />
+      <MainStack.Navigator
+        screenOptions={optionNavigator}
+        initialRouteName="Splash">
+        <MainStack.Screen name="Splash" component={SplashScreen} />
+        <MainStack.Screen
+          name="Onboard"
+          component={OnboardScreen}
+          options={{
+            animationEnabled: true,
+            ...TransitionPresets.ModalFadeTransition,
+          }}
+        />
+        <MainStack.Screen name="Login" component={LoginScreen} />
+        <MainStack.Screen name="Home" component={Home} />
+        <MainStack.Screen name="Register" component={RegisterScreen} />
+        <MainStack.Screen name="EmailOtpVerify" component={EmailVerifyScreen} />
+        <MainStack.Screen name="ResetPassword" component={ResetPassword} />
+        <MainStack.Screen name="SendEmail" component={SendEmailScreen} />
+        <MainStack.Screen name="Lock" component={LockScreen} />
+        <MainStack.Screen
+          name="Setting"
+          component={SettingScreen}
+          options={{
+            gestureEnabled: false,
+          }}
+        />
+        <MainStack.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{
+            gestureDirection: 'horizontal-inverted',
+          }}
+        />
+      </MainStack.Navigator>
+    </NavigationContainer>
+  );
+};
+
+export default MainNavigation;

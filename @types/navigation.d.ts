@@ -1,0 +1,30 @@
+import type {
+  CompositeScreenProps,
+  NavigatorScreenParams,
+} from '@react-navigation/native';
+import type {StackScreenProps} from '@react-navigation/stack';
+
+export type RootStackParamList = {
+  Splash: undefined;
+  Login: undefined;
+  Register: undefined;
+  Home: undefined;
+  Dashboard: undefined;
+  Bot: undefined;
+  EmailOtpVerify: {email: string};
+  ResetPassword: {email: string};
+  SendEmail: undefined;
+  Setting: undefined;
+  Onboard: undefined;
+  Profile: undefined;
+  Lock: undefined;
+};
+
+export type RootStackScreenProps<T extends keyof RootStackParamList> =
+  StackScreenProps<RootStackParamList, T>;
+
+declare global {
+  namespace ReactNavigation {
+    interface RootParamList extends RootStackParamList {}
+  }
+}

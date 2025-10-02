@@ -1,0 +1,12 @@
+{
+    "password-not-strong":"Mật khẩu không đủ mạnh",
+    "1105": "Email đã được sử dụng vui lòng đăng nhập",
+    "1101": "Tài khoản hoặc mật khẩu không chính xác, thử lại",
+    "1102": "Tài khoản chưa được xác nhận, vui lòng kiểm tra email",
+    "1106": "Mã OTP không chính xác",
+    "8100": "Tài khoản không tồn tại",
+    "data-error-2":"Không thử tải dữ liệu từ máy chủ",
+    "data-error":"Đã có lỗi xảy ra",
+    "data-success":"Thành công"
+
+}
