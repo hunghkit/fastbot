@@ -2,11 +2,12 @@ import {ScrollView, RefreshControl} from 'react-native';
 import React, {useState, memo} from 'react';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
 import ModalConnect from '../../components/ModalConnect/ModalConnect';
-import {useGetAccountQuery} from '../../services/modules/bingx';
 import ButtonContainer from './components/ButtonContainer';
 import StockContainer from './components/StockContainer';
 import ExchangeContainer from './components/ExchangeContainer';
 import TopContainer from './components/TopContainer';
+import TickersContainer from './components/TickersContainer';
+import CurrencyLogoDemo from '../../components/CurrencyLogoDemo';
 
 const DashboardScreen = ({navigation}: any) => {
   const [showConnect, setShowConnect] = useState<boolean>(false);
@@ -41,6 +42,8 @@ const DashboardScreen = ({navigation}: any) => {
           }>
           <ExchangeContainer setShowConnect={bl => setShowConnect(bl)} />
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
+          <CurrencyLogoDemo />
+          <TickersContainer refresh={referesh} />
           <StockContainer referesh={referesh} />
         </ScrollView>
       </LayoutContainer>

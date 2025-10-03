@@ -11,6 +11,7 @@ import setting from './setting';
 import modal from './modal';
 import modalFail from './modalFail';
 import logged from './login';
+import tickers from './tickers';
 
 const reducers = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -22,6 +23,7 @@ const reducers = combineReducers({
   modal,
   modalFail,
   logged,
+  tickers,
 });
 
 const storage = new MMKV();
@@ -45,7 +47,7 @@ export type RootState = ReturnType<typeof store.getState>;
 const persistConfig = {
   key: 'root',
   storage: reduxStorage,
-  whitelist: ['auth', 'bingx', 'setting', 'logged'],
+  whitelist: ['auth', 'bingx', 'setting', 'logged', 'tickers'],
 };
 
 const persistedReducer = persistReducer(persistConfig, reducers);

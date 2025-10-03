@@ -124,6 +124,9 @@ const SliderControl: React.FC<SliderControlProps> = ({
           width: 20,
           height: 20,
         }}
+        trackStyle={{
+          height: 10,
+        }}
       />
       <Text style={styles.sliderValue}>
         {Math.round(value * 100) / 100}
@@ -353,7 +356,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           thumbColor={trailingStop ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -376,7 +378,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           onValueChange={setBreakEven}
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={breakEven ? THEME.accent : THEME.textSecondary}
-          style={styles.switchButton}
           style={styles.switchButton}
         />
       </SettingItem>
@@ -519,7 +520,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={volumeBreakout ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -530,7 +530,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={avoidSideway ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -540,7 +539,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           onValueChange={setMultiTimeframe}
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={multiTimeframe ? THEME.accent : THEME.textSecondary}
-          style={styles.switchButton}
           style={styles.switchButton}
         />
       </SettingItem>
@@ -594,7 +592,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={telegramAlerts ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -633,7 +630,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={discordAlerts ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -658,7 +654,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={saveTrades ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -669,7 +664,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={saveBacktest ? THEME.accent : THEME.textSecondary}
           style={styles.switchButton}
-          style={styles.switchButton}
         />
       </SettingItem>
 
@@ -679,7 +673,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           onValueChange={setAutoPause}
           trackColor={{false: THEME.border, true: THEME.primary}}
           thumbColor={autoPause ? THEME.accent : THEME.textSecondary}
-          style={styles.switchButton}
           style={styles.switchButton}
         />
       </SettingItem>
