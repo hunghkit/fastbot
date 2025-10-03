@@ -29,6 +29,21 @@ export const selectBalance = createSelector(
   ccxt => ccxt.balance,
 );
 
+export const selectPositions = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.positions,
+);
+
+export const selectOrders = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.orders,
+);
+
+export const selectCurrencyDetail = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.currencyDetail,
+);
+
 export const selectLoading = createSelector(
   [selectCCXTState],
   ccxt => ccxt.loading,
@@ -61,6 +76,30 @@ export const selectBalanceByExchange = createSelector(
   (balance, selectedExchange) => {
     if (!selectedExchange) return {};
     return balance[selectedExchange] || {};
+  },
+);
+
+export const selectPositionsByExchange = createSelector(
+  [selectPositions, selectSelectedExchange],
+  (positions, selectedExchange) => {
+    if (!selectedExchange) return [];
+    return positions?.[selectedExchange] || [];
+  },
+);
+
+export const selectOrdersByExchange = createSelector(
+  [selectOrders, selectSelectedExchange],
+  (orders, selectedExchange) => {
+    if (!selectedExchange) return [];
+    return orders?.[selectedExchange] || [];
+  },
+);
+
+export const selectCurrencyDetailByExchange = createSelector(
+  [selectCurrencyDetail, selectSelectedExchange],
+  (currencyDetail, selectedExchange) => {
+    if (!selectedExchange) return null;
+    return currencyDetail?.[selectedExchange] || null;
   },
 );
 
@@ -107,6 +146,21 @@ export const selectBalanceLoading = createSelector(
   ccxt => ccxt.balanceLoading,
 );
 
+export const selectPositionsLoading = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.positionsLoading,
+);
+
+export const selectOrdersLoading = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.ordersLoading,
+);
+
+export const selectCurrencyDetailLoading = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.currencyDetailLoading,
+);
+
 export const selectMarketsError = createSelector(
   [selectCCXTState],
   ccxt => ccxt.marketsError,
@@ -120,6 +174,21 @@ export const selectTickersError = createSelector(
 export const selectBalanceError = createSelector(
   [selectCCXTState],
   ccxt => ccxt.balanceError,
+);
+
+export const selectPositionsError = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.positionsError,
+);
+
+export const selectOrdersError = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.ordersError,
+);
+
+export const selectCurrencyDetailError = createSelector(
+  [selectCCXTState],
+  ccxt => ccxt.currencyDetailError,
 );
 
 // Search selectors

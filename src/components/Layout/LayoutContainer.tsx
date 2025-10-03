@@ -20,7 +20,6 @@ const LayoutContainer = ({children, style}: LayoutContainerProps) => {
             {
               flex: 1,
               flexGrow: 1,
-              marginHorizontal: 20 * scaleH,
             },
             style,
           ]}>

@@ -4,8 +4,6 @@ import Text from '../../../components/Text/Text';
 import {scaleH} from '../../../utils/dimensions';
 import {images} from '../../../constants';
 import Eyes from '../../../components/svg/Eyes';
-import Right from '../../../components/svg/Right';
-import Down from '../../../components/svg/Down';
 import {useCCXT} from '../../../store/ccxt/hooks';
 import Reload from '../../../components/svg/Reload';
 

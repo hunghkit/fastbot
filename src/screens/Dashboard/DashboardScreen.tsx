@@ -6,6 +6,8 @@ import ButtonContainer from './components/ButtonContainer';
 import StockContainer from './components/StockContainer';
 import ExchangeContainer from './components/ExchangeContainer';
 import TopContainer from './components/TopContainer';
+import PositionsContainerDemo from './components/PositionsContainerDemo';
+import CurrencyDetailDemo from './components/CurrencyDetailDemo';
 
 const DashboardScreen = ({navigation}: any) => {
   const [showConnect, setShowConnect] = useState<boolean>(false);
@@ -40,6 +42,8 @@ const DashboardScreen = ({navigation}: any) => {
           }>
           <ExchangeContainer setShowConnect={bl => setShowConnect(bl)} />
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
+          <CurrencyDetailDemo refresh={referesh} navigation={navigation} />
+          <PositionsContainerDemo refresh={referesh} />
           <StockContainer referesh={referesh} />
         </ScrollView>
       </LayoutContainer>

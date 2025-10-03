@@ -18,6 +18,8 @@ import BotSettingsScreen from '../screens/BotSettings/BotSettingsScreen';
 import OnboardScreen from '../screens/Onboard/OnboardScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import LockScreen from '../screens/Lock/LockScreen';
+import CurrencyDetailScreen from '../screens/CurrencyDetail/CurrencyDetailScreen';
+import CurrencyDetailScreenDemo from '../screens/CurrencyDetail/CurrencyDetailScreenDemo';
 
 const optionNavigator: StackNavigationOptions = {
   headerShown: false,
@@ -49,6 +51,10 @@ const MainNavigation = () => {
         />
         <MainStack.Screen name="Login" component={LoginScreen} />
         <MainStack.Screen name="Home" component={Home} />
+        <MainStack.Screen
+          name="CurrencyDetailScreen"
+          component={CurrencyDetailScreenDemo}
+        />
         <MainStack.Screen name="Register" component={RegisterScreen} />
         <MainStack.Screen name="EmailOtpVerify" component={EmailVerifyScreen} />
         <MainStack.Screen name="ResetPassword" component={ResetPassword} />

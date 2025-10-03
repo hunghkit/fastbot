@@ -7,11 +7,17 @@ import {
   fetchMarkets,
   fetchTickers,
   fetchBalance,
+  fetchPositions,
+  fetchOrders,
+  fetchCurrencyDetail,
   setSelectedExchange,
   clearError,
   clearMarkets,
   clearTickers,
   clearBalance,
+  clearPositions,
+  clearOrders,
+  clearCurrencyDetail,
 } from './index';
 import {
   selectExchanges,
@@ -19,6 +25,9 @@ import {
   selectMarketsByExchange,
   selectTickersByExchange,
   selectBalanceByExchange,
+  selectPositionsByExchange,
+  selectOrdersByExchange,
+  selectCurrencyDetailByExchange,
   selectUSDTTickers,
   selectTopTickers,
   selectTickersByVolume,
@@ -28,18 +37,21 @@ import {
   selectMarketsLoading,
   selectTickersLoading,
   selectBalanceLoading,
+  selectPositionsLoading,
+  selectOrdersLoading,
+  selectCurrencyDetailLoading,
   selectMarketsError,
   selectTickersError,
   selectBalanceError,
+  selectPositionsError,
+  selectOrdersError,
+  selectCurrencyDetailError,
   selectTickerStats,
   selectBalanceStats,
 } from './selectors';
 import ccxt from 'ccxt';
 
 const exchangeAPIKey = {
-  password: '123456789',
-  apiKey: 'bg_6edd4e171feec888b6521324f053d63b',
-  secret: '3f49a8331b6ed50fbaf7561286e543cc31b197f4b15e2629e4d25670da5c064d',
   options: {
     market: 'swap',
     defaultType: 'swap',
@@ -105,6 +117,9 @@ export const useCCXT = () => {
     dispatch(clearMarkets());
     dispatch(clearTickers());
     dispatch(clearBalance());
+    dispatch(clearPositions());
+    dispatch(clearOrders());
+    dispatch(clearCurrencyDetail());
   }, [dispatch]);
 
   return {
@@ -143,12 +158,12 @@ export const useCCXTMarkets = () => {
 
   const loadMarkets = useCallback(
     (exchangeId: string) => {
-      dispatch(fetchMarkets(exchangeId));
+      dispatch(fetchMarkets(exchangeId) as any);
     },
     [dispatch],
   );
 
-  const clearMarkets = useCallback(() => {
+  const clearMarketsData = useCallback(() => {
     dispatch(clearMarkets());
   }, [dispatch]);
 
@@ -158,7 +173,7 @@ export const useCCXTMarkets = () => {
     error,
     selectedExchange,
     loadMarkets,
-    clearMarkets,
+    clearMarkets: clearMarketsData,
   };
 };
 
@@ -177,12 +192,12 @@ export const useCCXTTickers = () => {
 
   const loadTickers = useCallback(
     (exchangeId: string) => {
-      dispatch(fetchTickers(exchangeId));
+      dispatch(fetchTickers(exchangeId) as any);
     },
     [dispatch],
   );
 
-  const clearTickers = useCallback(() => {
+  const clearTickersData = useCallback(() => {
     dispatch(clearTickers());
   }, [dispatch]);
 
@@ -196,7 +211,7 @@ export const useCCXTTickers = () => {
     error,
     selectedExchange,
     loadTickers,
-    clearTickers,
+    clearTickers: clearTickersData,
   };
 };
 
@@ -219,7 +234,7 @@ export const useCCXTBalance = () => {
     );
   }, [dispatch]);
 
-  const clearBalance = useCallback(() => {
+  const clearBalanceData = useCallback(() => {
     dispatch(clearBalance());
   }, [dispatch]);
 
@@ -230,7 +245,7 @@ export const useCCXTBalance = () => {
     error,
     selectedExchange,
     loadBalance,
-    clearBalance,
+    clearBalance: clearBalanceData,
   };
 };
 
@@ -251,7 +266,7 @@ export const useCCXTExchange = () => {
   );
 
   const loadExchanges = useCallback(() => {
-    dispatch(fetchExchanges());
+    dispatch(fetchExchanges() as any);
   }, [dispatch]);
 
   return {
@@ -292,6 +307,110 @@ export const useCCXTSearch = () => {
   };
 };
 
+// Positions Hook
+export const useCCXTPositions = () => {
+  const dispatch = useDispatch();
+
+  const positions = useSelector(selectPositionsByExchange);
+  const loading = useSelector(selectPositionsLoading);
+  const error = useSelector(selectPositionsError);
+  const selectedExchange = useSelector(selectSelectedExchange);
+
+  const loadPositions = useCallback(() => {
+    dispatch(
+      fetchPositions({
+        exchangeKey: 'bitget',
+        ...exchangeAPIKey,
+      }) as any,
+    );
+  }, [dispatch]);
+
+  const clearPositionsData = useCallback(() => {
+    dispatch(clearPositions());
+  }, [dispatch]);
+
+  return {
+    positions,
+    loading,
+    error,
+    selectedExchange,
+    loadPositions,
+    clearPositions: clearPositionsData,
+  };
+};
+
+// Orders Hook
+export const useCCXTOrders = () => {
+  const dispatch = useDispatch();
+
+  const orders = useSelector(selectOrdersByExchange);
+  const loading = useSelector(selectOrdersLoading);
+  const error = useSelector(selectOrdersError);
+  const selectedExchange = useSelector(selectSelectedExchange);
+
+  const loadOrders = useCallback(
+    (symbol?: string) => {
+      dispatch(
+        fetchOrders({
+          exchangeKey: 'bitget',
+          symbol,
+          ...exchangeAPIKey,
+        }) as any,
+      );
+    },
+    [dispatch],
+  );
+
+  const clearOrdersData = useCallback(() => {
+    dispatch(clearOrders());
+  }, [dispatch]);
+
+  return {
+    orders,
+    loading,
+    error,
+    selectedExchange,
+    loadOrders,
+    clearOrders: clearOrdersData,
+  };
+};
+
+// Currency Detail Hook
+export const useCCXTCurrencyDetail = () => {
+  const dispatch = useDispatch();
+
+  const currencyDetail = useSelector(selectCurrencyDetailByExchange);
+  const loading = useSelector(selectCurrencyDetailLoading);
+  const error = useSelector(selectCurrencyDetailError);
+  const selectedExchange = useSelector(selectSelectedExchange);
+
+  const loadCurrencyDetail = useCallback(
+    (symbol?: string) => {
+      dispatch(
+        fetchCurrencyDetail({
+          exchangeKey: 'bitget',
+          symbol,
+          ...exchangeAPIKey,
+        }) as any,
+      );
+    },
+    [dispatch],
+  );
+
+  const clearCurrencyDetailData = useCallback(() => {
+    dispatch(clearCurrencyDetail());
+  }, [dispatch]);
+
+  return {
+    currencyDetail,
+    loading,
+    error,
+    selectedExchange,
+    loadCurrencyDetail,
+    clearCurrencyDetail: clearCurrencyDetailData,
+  };
+};
+
 // Auto-refresh Hook
 export const useCCXTAutoRefresh = (interval: number = 30000) => {
   const dispatch = useDispatch();
@@ -301,7 +420,7 @@ export const useCCXTAutoRefresh = (interval: number = 30000) => {
 
   const refreshData = useCallback(() => {
     if (selectedExchange && !tickersLoading && !balanceLoading) {
-      dispatch(fetchTickers(selectedExchange));
+      dispatch(fetchTickers(selectedExchange) as any);
       // Note: Balance requires API keys, so we skip it in auto-refresh
     }
   }, [dispatch, selectedExchange, tickersLoading, balanceLoading]);

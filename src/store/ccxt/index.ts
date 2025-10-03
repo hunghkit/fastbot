@@ -56,6 +56,68 @@ export interface ExchangeInfo {
   };
 }
 
+export interface Position {
+  id: string;
+  symbol: string;
+  side: 'long' | 'short';
+  size: number;
+  notional: number;
+  marginMode: 'cross' | 'isolated';
+  leverage: number;
+  unrealizedPnl: number;
+  unrealizedPnlPercentage: number;
+  entryPrice: number;
+  markPrice: number;
+  liquidationPrice: number;
+  margin: number;
+  marginRatio: number;
+  timestamp: number;
+  contracts?: number;
+  contractSize?: number;
+  initialMargin?: number;
+  maintenanceMargin?: number;
+  info?: any;
+}
+
+export interface Order {
+  id: string;
+  symbol: string;
+  type: 'market' | 'limit' | 'stop' | 'stop_limit';
+  side: 'buy' | 'sell' | 'long' | 'short';
+  amount: number;
+  price?: number;
+  triggerPrice?: number;
+  executePrice?: string | number;
+  status: 'open' | 'closed' | 'canceled' | 'expired' | 'rejected';
+  filled: number;
+  remaining: number;
+  cost: number;
+  average?: number;
+  marginMode: 'cross' | 'isolated';
+  leverage: number;
+  reduceOnly: boolean;
+  triggerType?: string;
+  timestamp: number;
+  datetime: string;
+  info?: any;
+}
+
+export interface CurrencyDetail {
+  symbol: string;
+  type: 'perpetual' | 'futures' | 'spot';
+  price: number;
+  change24h: number;
+  change24hPercentage: number;
+  volume24h: number;
+  fundingRate: number;
+  fundingCountdown: string;
+  high24h: number;
+  low24h: number;
+  openInterest?: number;
+  timestamp: number;
+  info?: any;
+}
+
 export interface CCXTState {
   // Exchange info
   exchanges: ExchangeInfo[];
@@ -76,6 +138,21 @@ export interface CCXTState {
   balanceLoading: boolean;
   balanceError: string | null;
 
+  // Positions
+  positions: {[exchangeId: string]: Position[]};
+  positionsLoading: boolean;
+  positionsError: string | null;
+
+  // Orders
+  orders: {[exchangeId: string]: Order[]};
+  ordersLoading: boolean;
+  ordersError: string | null;
+
+  // Currency Detail
+  currencyDetail: {[exchangeId: string]: CurrencyDetail};
+  currencyDetailLoading: boolean;
+  currencyDetailError: string | null;
+
   // General
   loading: boolean;
   error: string | null;
@@ -93,6 +170,15 @@ const initialState: CCXTState = {
   balance: {},
   balanceLoading: false,
   balanceError: null,
+  positions: {},
+  positionsLoading: false,
+  positionsError: null,
+  orders: {},
+  ordersLoading: false,
+  ordersError: null,
+  currencyDetail: {},
+  currencyDetailLoading: false,
+  currencyDetailError: null,
   loading: false,
   error: null,
 };
@@ -104,7 +190,7 @@ export const fetchExchanges = createAsyncThunk(
     try {
       const exchangeIds = Object.keys(ccxt.exchanges);
       const exchanges: ExchangeInfo[] = exchangeIds.map(id => {
-        const ExchangeClass = ccxt[id];
+        const ExchangeClass = (ccxt as any)[id];
         if (ExchangeClass) {
           const exchange = new ExchangeClass();
           return {
@@ -128,7 +214,7 @@ export const fetchExchanges = createAsyncThunk(
         };
       });
       return exchanges;
-    } catch (error) {
+    } catch (error: any) {
       throw new Error(`Failed to fetch exchanges: ${error.message}`);
     }
   },
@@ -138,7 +224,7 @@ export const fetchMarkets = createAsyncThunk(
   'ccxt/fetchMarkets',
   async (exchangeId: string) => {
     try {
-      const ExchangeClass = ccxt[exchangeId];
+      const ExchangeClass = (ccxt as any)[exchangeId];
       if (!ExchangeClass) {
         throw new Error(`Exchange ${exchangeId} not found`);
       }
@@ -171,7 +257,7 @@ export const fetchMarkets = createAsyncThunk(
       );
 
       return {exchangeId, markets};
-    } catch (error) {
+    } catch (error: any) {
       throw new Error(
         `Failed to fetch markets for ${exchangeId}: ${error.message}`,
       );
@@ -183,7 +269,7 @@ export const fetchTickers = createAsyncThunk(
   'ccxt/fetchTickers',
   async (exchangeId: string) => {
     try {
-      const ExchangeClass = ccxt[exchangeId];
+      const ExchangeClass = (ccxt as any)[exchangeId];
       if (!ExchangeClass) {
         throw new Error(`Exchange ${exchangeId} not found`);
       }
@@ -207,7 +293,7 @@ export const fetchTickers = createAsyncThunk(
       );
 
       return {exchangeId, tickers};
-    } catch (error) {
+    } catch (error: any) {
       throw new Error(
         `Failed to fetch tickers for ${exchangeId}: ${error.message}`,
       );
@@ -257,9 +343,211 @@ export const fetchBalance = createAsyncThunk(
       });
 
       return {exchangeKey, balance};
-    } catch (error) {
+    } catch (error: any) {
       console.log(
         `Failed to fetch balance for ${exchangeKey}: ${error.message}`,
+      );
+    }
+  },
+);
+
+export const fetchPositions = createAsyncThunk(
+  'ccxt/fetchPositions',
+  async ({
+    exchangeKey,
+    apiKey,
+    secret,
+    password,
+    ...extractParams
+  }: {
+    exchangeKey: keyof typeof ccxt;
+    apiKey?: string;
+    secret?: string;
+    password?: string;
+  }) => {
+    try {
+      const ExchangeClass = ccxt[exchangeKey] as any;
+
+      if (!ExchangeClass) {
+        throw new Error(`Exchange ${exchangeKey} not found`);
+      }
+
+      const exchange = new ExchangeClass({
+        apiKey: apiKey || '',
+        secret: secret || '',
+        password: password || '',
+        ...extractParams,
+      });
+
+      const positionsData = await exchange.fetchPositions();
+
+      const positions: Position[] = positionsData
+        .filter((pos: any) => pos.size && pos.size !== 0) // Only active positions
+        .map((pos: any) => ({
+          id: pos.id || `${pos.symbol}_${pos.side}`,
+          symbol: pos.symbol,
+          side: pos.side === 'long' ? 'long' : 'short',
+          size: Math.abs(pos.size || 0),
+          notional: pos.notional || 0,
+          marginMode: pos.marginMode || 'cross',
+          leverage: pos.leverage || 1,
+          unrealizedPnl: pos.unrealizedPnl || 0,
+          unrealizedPnlPercentage: pos.percentage || 0,
+          entryPrice: pos.entryPrice || 0,
+          markPrice: pos.markPrice || 0,
+          liquidationPrice: pos.liquidationPrice || 0,
+          margin: pos.margin || 0,
+          marginRatio: pos.marginRatio || 0,
+          timestamp: pos.timestamp || Date.now(),
+          contracts: pos.contracts,
+          contractSize: pos.contractSize,
+          initialMargin: pos.initialMargin,
+          maintenanceMargin: pos.maintenanceMargin,
+          info: pos.info,
+        }));
+
+      return {exchangeKey, positions};
+    } catch (error: any) {
+      throw new Error(
+        `Failed to fetch positions for ${exchangeKey}: ${error.message}`,
+      );
+    }
+  },
+);
+
+export const fetchOrders = createAsyncThunk(
+  'ccxt/fetchOrders',
+  async ({
+    exchangeKey,
+    apiKey,
+    secret,
+    password,
+    symbol,
+    ...extractParams
+  }: {
+    exchangeKey: keyof typeof ccxt;
+    apiKey?: string;
+    secret?: string;
+    password?: string;
+    symbol?: string;
+  }) => {
+    try {
+      const ExchangeClass = ccxt[exchangeKey] as any;
+
+      if (!ExchangeClass) {
+        throw new Error(`Exchange ${exchangeKey} not found`);
+      }
+
+      const exchange = new ExchangeClass({
+        apiKey: apiKey || '',
+        secret: secret || '',
+        password: password || '',
+        ...extractParams,
+      });
+
+      const ordersData = await exchange.fetchOpenOrders(symbol);
+
+      const orders: Order[] = ordersData.map((order: any) => ({
+        id: order.id,
+        symbol: order.symbol,
+        type: order.type || 'limit',
+        side: order.side,
+        amount: order.amount || 0,
+        price: order.price,
+        triggerPrice: order.triggerPrice,
+        executePrice: order.executePrice || 'Market price',
+        status: order.status || 'open',
+        filled: order.filled || 0,
+        remaining: order.remaining || order.amount,
+        cost: order.cost || 0,
+        average: order.average,
+        marginMode: order.marginMode || 'cross',
+        leverage: order.leverage || 1,
+        reduceOnly: order.reduceOnly || false,
+        triggerType: order.triggerType || 'Market price',
+        timestamp: order.timestamp || Date.now(),
+        datetime: order.datetime || new Date().toISOString(),
+        info: order.info,
+      }));
+
+      return {exchangeKey, orders};
+    } catch (error: any) {
+      throw new Error(
+        `Failed to fetch orders for ${exchangeKey}: ${error.message}`,
+      );
+    }
+  },
+);
+
+export const fetchCurrencyDetail = createAsyncThunk(
+  'ccxt/fetchCurrencyDetail',
+  async ({
+    exchangeKey,
+    apiKey,
+    secret,
+    password,
+    symbol,
+    ...extractParams
+  }: {
+    exchangeKey: keyof typeof ccxt;
+    apiKey?: string;
+    secret?: string;
+    password?: string;
+    symbol?: string;
+  }) => {
+    try {
+      const ExchangeClass = ccxt[exchangeKey] as any;
+
+      if (!ExchangeClass) {
+        throw new Error(`Exchange ${exchangeKey} not found`);
+      }
+
+      const exchange = new ExchangeClass({
+        apiKey: apiKey || '',
+        secret: secret || '',
+        password: password || '',
+        ...extractParams,
+      });
+
+      // Fetch ticker data for the symbol
+      const tickerData = await exchange.fetchTicker(symbol || 'BTCUSDT');
+
+      // Fetch funding rate if available (for perpetual contracts)
+      let fundingRate = 0;
+      let fundingCountdown = '00:00:00';
+
+      try {
+        const fundingData = await exchange.fetchFundingRate(
+          symbol || 'BTCUSDT',
+        );
+        fundingRate = fundingData.fundingRate || 0;
+        fundingCountdown = fundingData.fundingTime
+          ? new Date(fundingData.fundingTime).toLocaleTimeString('en-GB')
+          : '00:00:00';
+      } catch (fundingError) {
+        // Funding rate not available for this symbol
+      }
+
+      const currencyDetail: CurrencyDetail = {
+        symbol: tickerData.symbol,
+        type: 'perpetual', // Default to perpetual for futures trading
+        price: tickerData.last || tickerData.close || 0,
+        change24h: tickerData.change || 0,
+        change24hPercentage: tickerData.percentage || 0,
+        volume24h: tickerData.quoteVolume || 0,
+        fundingRate: fundingRate,
+        fundingCountdown: fundingCountdown,
+        high24h: tickerData.high || 0,
+        low24h: tickerData.low || 0,
+        openInterest: tickerData.openInterest,
+        timestamp: tickerData.timestamp || Date.now(),
+        info: tickerData.info,
+      };
+
+      return {exchangeKey, currencyDetail};
+    } catch (error: any) {
+      throw new Error(
+        `Failed to fetch currency detail for ${exchangeKey}: ${error.message}`,
       );
     }
   },
@@ -278,6 +566,9 @@ const ccxtSlice = createSlice({
       state.marketsError = null;
       state.tickersError = null;
       state.balanceError = null;
+      state.positionsError = null;
+      state.ordersError = null;
+      state.currencyDetailError = null;
     },
     clearMarkets: state => {
       state.markets = {};
@@ -290,6 +581,18 @@ const ccxtSlice = createSlice({
     clearBalance: state => {
       state.balance = {};
       state.balanceError = null;
+    },
+    clearPositions: state => {
+      state.positions = {};
+      state.positionsError = null;
+    },
+    clearOrders: state => {
+      state.orders = {};
+      state.ordersError = null;
+    },
+    clearCurrencyDetail: state => {
+      state.currencyDetail = {};
+      state.currencyDetailError = null;
     },
   },
   extraReducers: builder => {
@@ -346,11 +649,61 @@ const ccxtSlice = createSlice({
       })
       .addCase(fetchBalance.fulfilled, (state, action) => {
         state.balanceLoading = false;
-        state.balance[action.payload.exchangeKey] = action.payload.balance;
+        if (action.payload) {
+          state.balance[action.payload.exchangeKey] = action.payload.balance;
+        }
       })
       .addCase(fetchBalance.rejected, (state, action) => {
         state.balanceLoading = false;
         state.balanceError = action.error.message || 'Failed to fetch balance';
+      });
+
+    // Fetch Positions
+    builder
+      .addCase(fetchPositions.pending, state => {
+        state.positionsLoading = true;
+        state.positionsError = null;
+      })
+      .addCase(fetchPositions.fulfilled, (state, action) => {
+        state.positionsLoading = false;
+        state.positions[action.payload.exchangeKey] = action.payload.positions;
+      })
+      .addCase(fetchPositions.rejected, (state, action) => {
+        state.positionsLoading = false;
+        state.positionsError =
+          action.error.message || 'Failed to fetch positions';
+      });
+
+    // Fetch Orders
+    builder
+      .addCase(fetchOrders.pending, state => {
+        state.ordersLoading = true;
+        state.ordersError = null;
+      })
+      .addCase(fetchOrders.fulfilled, (state, action) => {
+        state.ordersLoading = false;
+        state.orders[action.payload.exchangeKey] = action.payload.orders;
+      })
+      .addCase(fetchOrders.rejected, (state, action) => {
+        state.ordersLoading = false;
+        state.ordersError = action.error.message || 'Failed to fetch orders';
+      });
+
+    // Fetch Currency Detail
+    builder
+      .addCase(fetchCurrencyDetail.pending, state => {
+        state.currencyDetailLoading = true;
+        state.currencyDetailError = null;
+      })
+      .addCase(fetchCurrencyDetail.fulfilled, (state, action) => {
+        state.currencyDetailLoading = false;
+        state.currencyDetail[action.payload.exchangeKey] =
+          action.payload.currencyDetail;
+      })
+      .addCase(fetchCurrencyDetail.rejected, (state, action) => {
+        state.currencyDetailLoading = false;
+        state.currencyDetailError =
+          action.error.message || 'Failed to fetch currency detail';
       });
   },
 });
@@ -361,6 +714,9 @@ export const {
   clearMarkets,
   clearTickers,
   clearBalance,
+  clearPositions,
+  clearOrders,
+  clearCurrencyDetail,
 } = ccxtSlice.actions;
 
 export default ccxtSlice.reducer;
