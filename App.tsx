@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler';
+import './src/polyfills';
 import React from 'react';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import MainNavigation from './src/nav/MainNavigation';
@@ -10,6 +11,7 @@ import Toast from 'react-native-toast-message';
 import {scaleH} from './src/utils/dimensions';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import SuccessModal from './src/components/Modal/SuccessModal';
+import CCXTUpdater from './src/components/CCXTUpdater';
 
 const App = () => (
   <>
@@ -17,6 +19,7 @@ const App = () => (
       <PersistGate loading={null} persistor={persistor}>
         <SafeAreaProvider>
           <GestureHandlerRootView style={{flex: 1}}>
+            <CCXTUpdater autoStart exchangeId="bitget" enableBalanceUpdate />
             <MainNavigation />
           </GestureHandlerRootView>
         </SafeAreaProvider>

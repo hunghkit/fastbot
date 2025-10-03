@@ -3,29 +3,29 @@ import React from 'react';
 import Text from '../../../components/Text/Text';
 import {scaleH} from '../../../utils/dimensions';
 import {images} from '../../../constants';
-import {RootState} from '../../../store';
-import {useSelector} from 'react-redux';
-import {COLORS} from '../../../constants/theme';
 import Eyes from '../../../components/svg/Eyes';
 import Right from '../../../components/svg/Right';
 import Down from '../../../components/svg/Down';
+import {useCCXT} from '../../../store/ccxt/hooks';
+import Reload from '../../../components/svg/Reload';
 
 type ExchangeProps = {
   setShowConnect: (bl: boolean) => void;
 };
 
 const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
-  const apiKey = useSelector((state: RootState) => state.bingx);
   const [dropDown, setDropDown] = React.useState<boolean>(false);
+  const {balance, loadBalance} = useCCXT();
+  const usdtBalance = balance?.USDT;
 
   return (
     <View>
-      {apiKey.apiKey == '' ? (
+      {!usdtBalance?.total ? (
         <ImageBackground
           source={images.wallet_container_empty}
           style={{
             width: '100%',
-            height: 210 * scaleH,
+            height: 150 * scaleH,
             marginVertical: 25 * scaleH,
           }}
           resizeMode="stretch">
@@ -43,7 +43,7 @@ const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
           source={images.wallet_container}
           style={{
             width: '100%',
-            height: 210 * scaleH,
+            height: 150 * scaleH,
             marginVertical: 25 * scaleH,
           }}
           resizeMode="stretch">
@@ -56,54 +56,37 @@ const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
               alignItems: 'center',
               zIndex: 2,
             }}>
-            <Text size={16} font="bold" color={'black'}>
-              Tổng tài sản
-            </Text>
-            <TouchableOpacity
-              onPress={() => setDropDown(!dropDown)}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}>
-              <Image
-                source={images.bingx_icon}
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+              <Text
+                size={16}
+                font="bold"
+                color={'black'}
+                style={{marginRight: 5 * scaleH}}>
+                Tổng tài sản
+              </Text>
+              <Eyes />
+            </View>
+            <View style={{flexDirection: 'row', alignItems: 'center'}}>
+              <TouchableOpacity
+                onPress={() => setDropDown(!dropDown)}
                 style={{
-                  width: 76 * scaleH,
-                  height: 23.75 * scaleH,
-                }}
-                resizeMode="contain"
-              />
-              {dropDown ? <Down /> : <Right />}
-            </TouchableOpacity>
-            {dropDown && (
-              <View
-                style={{
-                  position: 'absolute',
-                  backgroundColor: 'white',
-                  top: 25 * scaleH,
-                  right: 0,
-                  borderRadius: 8 * scaleH,
+                  flexDirection: 'row',
+                  justifyContent: 'center',
+                  alignItems: 'center',
                 }}>
-                <TouchableOpacity
-                  onPress={() => setDropDown(false)}
+                <Image
+                  source={images.bitget_logo}
                   style={{
-                    height: 51 * scaleH,
-                    width: 110 * scaleH,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                  }}>
-                  <Image
-                    source={images.bingx_icon}
-                    style={{
-                      width: 76 * scaleH,
-                      height: 23.75 * scaleH,
-                    }}
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              </View>
-            )}
+                    width: 76 * scaleH,
+                    height: 23.75 * scaleH,
+                  }}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => loadBalance()}>
+                <Reload />
+              </TouchableOpacity>
+            </View>
           </View>
           <View
             style={{
@@ -114,53 +97,13 @@ const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
             }}>
             <Text center marginRight={15 * scaleH}>
               <Text font="bold" size={32} color={'black'}>
-                0
-              </Text>
-              <Text size={14} color="black">
-                {'  '}USDT
+                {usdtBalance?.free?.toFixed(2)}
               </Text>
             </Text>
-            <Eyes />
           </View>
           <Text center size={14} color="black">
-            = đ0
+            /{usdtBalance?.total?.toFixed(2)}
           </Text>
-          <View
-            style={{
-              flexDirection: 'row',
-              alignSelf: 'center',
-              gap: 24 * scaleH,
-              marginTop: 20 * scaleH,
-            }}>
-            <TouchableOpacity
-              style={{
-                width: 105 * scaleH,
-                height: 32 * scaleH,
-                backgroundColor: 'rgba(5, 118, 70, 0.3)',
-                borderRadius: 14 * scaleH,
-                alignItems: 'center',
-                justifyContent: 'center',
-                alignSelf: 'center',
-              }}>
-              <Text size={16} font="medium" color={COLORS.text}>
-                Mua crypto
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={{
-                width: 105 * scaleH,
-                height: 32 * scaleH,
-                backgroundColor: 'rgba(5, 118, 70, 0.3)',
-                borderRadius: 14 * scaleH,
-                alignItems: 'center',
-                justifyContent: 'center',
-                alignSelf: 'center',
-              }}>
-              <Text size={16} font="medium" color={COLORS.text}>
-                Bán crypto
-              </Text>
-            </TouchableOpacity>
-          </View>
         </ImageBackground>
       )}
     </View>
