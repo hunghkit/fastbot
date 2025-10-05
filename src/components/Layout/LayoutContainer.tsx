@@ -7,9 +7,10 @@ import {scaleH} from '../../utils/dimensions';
 interface LayoutContainerProps {
   children: React.ReactNode;
   style?: ViewStyle;
+  padding?: number;
 }
 
-const LayoutContainer = ({children, style}: LayoutContainerProps) => {
+const LayoutContainer = ({children, style, padding}: LayoutContainerProps) => {
   return (
     <ImageBackground
       source={images.mainBG}
@@ -20,6 +21,8 @@ const LayoutContainer = ({children, style}: LayoutContainerProps) => {
             {
               flex: 1,
               flexGrow: 1,
+              paddingHorizontal:
+                typeof padding === 'number' ? padding * scaleH : 16 * scaleH,
             },
             style,
           ]}>

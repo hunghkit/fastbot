@@ -47,7 +47,7 @@ export type RootState = ReturnType<typeof store.getState>;
 const persistConfig = {
   key: 'root',
   storage: reduxStorage,
-  whitelist: ['auth', 'bingx', 'setting', 'logged', 'tickers', 'ccxt'],
+  whitelist: ['auth', 'bingx', 'setting', 'logged', 'ccxt'],
 };
 
 const persistedReducer = persistReducer(persistConfig, reducers);

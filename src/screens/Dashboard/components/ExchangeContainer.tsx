@@ -13,7 +13,7 @@ type ExchangeProps = {
 
 const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
   const [dropDown, setDropDown] = React.useState<boolean>(false);
-  const {balance, loadBalance} = useCCXT();
+  const {balance, loading, loadBalance} = useCCXT();
   const usdtBalance = balance?.USDT;
 
   return (
@@ -82,7 +82,7 @@ const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
                 />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => loadBalance()}>
-                <Reload />
+                <Reload loading={loading} />
               </TouchableOpacity>
             </View>
           </View>

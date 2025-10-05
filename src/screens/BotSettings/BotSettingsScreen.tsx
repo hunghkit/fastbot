@@ -10,29 +10,19 @@ import {
   Alert,
 } from 'react-native';
 import Slider from 'react-native-slider';
+import Svg, {Defs, LinearGradient, Stop, Rect} from 'react-native-svg';
 
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {COLORS} from '../../constants/theme';
 
 import ArrowLeft from '../../components/svg/ArrowLeft';
 import {scaleH, scaleW} from '../../utils/dimensions';
-import {COLORS} from '../../constants/theme';
 import {ChipInput} from '../../components/SettingsComponents/ChipInput';
 import {StepperInput} from '../../components/SettingsComponents/StepperInput';
 import {PairsList} from '../../components/SettingsComponents/PairsList';
 import {TakeProfitCard} from '../../components/SettingsComponents/TakeProfitCard';
 import {RootStackScreenProps} from '../../../@types/navigation';
-
-const THEME = {
-  background: '#1A1A1A',
-  cardBackground: '#2A2A2A',
-  primary: '#00C2A8',
-  accent: '#FFD54F',
-  text: '#FFFFFF',
-  textSecondary: '#B0B0B0',
-  border: '#3A3A3A',
-  success: '#4CAF50',
-  error: '#F44336',
-};
+import {SettingItem} from './components/SettingItem';
+import LayoutContainer from '../../components/Layout/LayoutContainer';
 
 interface AccordionSectionProps {
   title: string;
@@ -67,30 +57,6 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
   );
 };
 
-interface SettingItemProps {
-  label: string;
-  description?: string;
-  children: React.ReactNode;
-}
-
-const SettingItem: React.FC<SettingItemProps> = ({
-  label,
-  description,
-  children,
-}) => {
-  return (
-    <View style={styles.settingItem}>
-      <View style={styles.settingLabel}>
-        <Text style={styles.labelText}>{label}</Text>
-        {description && (
-          <Text style={styles.descriptionText}>{description}</Text>
-        )}
-      </View>
-      <View style={styles.settingControl}>{children}</View>
-    </View>
-  );
-};
-
 interface SliderControlProps {
   value: number;
   onValueChange: (value: number) => void;
@@ -117,12 +83,20 @@ const SliderControl: React.FC<SliderControlProps> = ({
         minimumValue={minimumValue}
         maximumValue={maximumValue}
         step={step}
-        minimumTrackTintColor={THEME.primary}
-        maximumTrackTintColor={THEME.border}
+        minimumTrackTintColor={COLORS.buttonColor}
+        maximumTrackTintColor={COLORS.inputPlaceHolder}
         thumbStyle={{
-          backgroundColor: THEME.accent,
+          backgroundColor: COLORS.textYellow,
           width: 20,
           height: 20,
+          shadowColor: COLORS.textYellow,
+          shadowOffset: {
+            width: 0,
+            height: 2,
+          },
+          shadowOpacity: 0.3,
+          shadowRadius: 3,
+          elevation: 4,
         }}
         trackStyle={{
           height: 10,
@@ -159,7 +133,7 @@ const NumericInput: React.FC<NumericInputProps> = ({
           onValueChange(numValue);
         }}
         placeholder={placeholder}
-        placeholderTextColor={THEME.textSecondary}
+        placeholderTextColor={COLORS.inputPlaceHolder}
         keyboardType="numeric"
       />
       {suffix && <Text style={styles.inputSuffix}>{suffix}</Text>}
@@ -268,8 +242,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   const [discordWebhook, setDiscordWebhook] = useState('');
   const [saveTrades, setSaveTrades] = useState(true);
   const [saveBacktest, setSaveBacktest] = useState(true);
-  const [autoPause, setAutoPause] = useState(false);
-  const [newsKeywords, setNewsKeywords] = useState(['FOMC', 'CPI', 'NFP']);
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections(prev => ({
@@ -348,13 +320,17 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         />
       </SettingItem>
 
-      <SettingItem label="Trailing Stop">
+      <SettingItem label="Trailing Stop" row>
         <Switch
           value={trailingStop}
           onValueChange={setTrailingStop}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={trailingStop ? THEME.accent : THEME.textSecondary}
-          style={styles.switchButton}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            trailingStop ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
@@ -372,12 +348,15 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         </SettingItem>
       )}
 
-      <SettingItem label="Break-even">
+      <SettingItem label="Break-even" row>
         <Switch
           value={breakEven}
           onValueChange={setBreakEven}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={breakEven ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={breakEven ? COLORS.textYellow : COLORS.inputPlaceHolder}
           style={styles.switchButton}
         />
       </SettingItem>
@@ -513,32 +492,47 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         />
       </SettingItem>
 
-      <SettingItem label="Volume Breakout">
+      <SettingItem label="Volume Breakout" row>
         <Switch
           value={volumeBreakout}
           onValueChange={setVolumeBreakout}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={volumeBreakout ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            volumeBreakout ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
 
-      <SettingItem label="Avoid Sideway">
+      <SettingItem label="Avoid Sideway" row>
         <Switch
           value={avoidSideway}
           onValueChange={setAvoidSideway}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={avoidSideway ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            avoidSideway ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
 
-      <SettingItem label="Multi-timeframe Confirmation">
+      <SettingItem label="Multi-timeframe Confirmation" row>
         <Switch
           value={multiTimeframe}
           onValueChange={setMultiTimeframe}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={multiTimeframe ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            multiTimeframe ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
@@ -585,12 +579,17 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
   const renderAlerts = () => (
     <View style={styles.sectionContainer}>
-      <SettingItem label="Telegram Alerts">
+      <SettingItem label="Telegram Alerts" row>
         <Switch
           value={telegramAlerts}
           onValueChange={setTelegramAlerts}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={telegramAlerts ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            telegramAlerts ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
@@ -604,7 +603,7 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
                 value={botToken}
                 onChangeText={setBotToken}
                 placeholder="Enter Telegram bot token"
-                placeholderTextColor={THEME.textSecondary}
+                placeholderTextColor={COLORS.inputPlaceHolder}
               />
             </View>
           </SettingItem>
@@ -616,19 +615,24 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
                 value={chatId}
                 onChangeText={setChatId}
                 placeholder="Enter chat ID"
-                placeholderTextColor={THEME.textSecondary}
+                placeholderTextColor={COLORS.inputPlaceHolder}
               />
             </View>
           </SettingItem>
         </>
       )}
 
-      <SettingItem label="Discord Alerts">
+      <SettingItem label="Discord Alerts" row>
         <Switch
           value={discordAlerts}
           onValueChange={setDiscordAlerts}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={discordAlerts ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            discordAlerts ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
@@ -641,52 +645,39 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
               value={discordWebhook}
               onChangeText={setDiscordWebhook}
               placeholder="Enter Discord webhook URL"
-              placeholderTextColor={THEME.textSecondary}
+              placeholderTextColor={COLORS.inputPlaceHolder}
             />
           </View>
         </SettingItem>
       )}
 
-      <SettingItem label="Save Trades">
+      <SettingItem label="Save Trades" row>
         <Switch
           value={saveTrades}
           onValueChange={setSaveTrades}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={saveTrades ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={saveTrades ? COLORS.textYellow : COLORS.inputPlaceHolder}
           style={styles.switchButton}
         />
       </SettingItem>
 
-      <SettingItem label="Save Backtest">
+      <SettingItem label="Save Backtest" row>
         <Switch
           value={saveBacktest}
           onValueChange={setSaveBacktest}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={saveBacktest ? THEME.accent : THEME.textSecondary}
+          trackColor={{
+            false: COLORS.inputPlaceHolder,
+            true: COLORS.buttonColor,
+          }}
+          thumbColor={
+            saveBacktest ? COLORS.textYellow : COLORS.inputPlaceHolder
+          }
           style={styles.switchButton}
         />
       </SettingItem>
-
-      <SettingItem label="Auto Pause">
-        <Switch
-          value={autoPause}
-          onValueChange={setAutoPause}
-          trackColor={{false: THEME.border, true: THEME.primary}}
-          thumbColor={autoPause ? THEME.accent : THEME.textSecondary}
-          style={styles.switchButton}
-        />
-      </SettingItem>
-
-      {autoPause && (
-        <SettingItem label="News Keywords">
-          <ChipInput
-            chips={newsKeywords}
-            onChipsChange={setNewsKeywords}
-            placeholder="Enter news keyword..."
-            addButtonText="Add"
-          />
-        </SettingItem>
-      )}
     </View>
   );
 
@@ -732,7 +723,23 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <LayoutContainer style={styles.container}>
+      <Svg style={StyleSheet.absoluteFillObject} width="100%" height="100%">
+        <Defs>
+          <LinearGradient
+            id="backgroundGradient"
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="100%">
+            <Stop offset="0%" stopColor="#0A0A0A" />
+            <Stop offset="50%" stopColor="#1A1A1A" />
+            <Stop offset="100%" stopColor="#0A0A0A" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#backgroundGradient)" />
+      </Svg>
+
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -745,6 +752,11 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
             <Text style={styles.headerSubtitle}>Bot Settings</Text>
           </View>
         </View>
+        <View style={styles.headerRight}>
+          <TouchableOpacity onPress={handleSave}>
+            <Text style={styles.headerSaveText}>Save</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {renderTabNavigation()}
@@ -752,25 +764,13 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         {renderActiveTabContent()}
       </ScrollView>
-
-      {/* Bottom Buttons */}
-      <View style={styles.bottomButtons}>
-        <TouchableOpacity style={styles.resetButton} onPress={handleReset}>
-          <Text style={styles.resetButtonText}>Reset Defaults</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-          <Text style={styles.saveButtonText}>Save Settings</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+    </LayoutContainer>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: THEME.background,
   },
   header: {
     flexDirection: 'row',
@@ -778,7 +778,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20 * scaleW,
     paddingVertical: 16 * scaleH,
     borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    borderBottomColor: COLORS.border,
   },
   backButton: {
     marginRight: 16 * scaleW,
@@ -792,7 +792,7 @@ const styles = StyleSheet.create({
     width: 50 * scaleW,
     height: 50 * scaleW,
     borderRadius: 25 * scaleW,
-    backgroundColor: THEME.primary,
+    backgroundColor: COLORS.primaryColor,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12 * scaleW,
@@ -803,11 +803,25 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18 * scaleW,
     fontWeight: 'bold',
-    color: THEME.text,
+    color: COLORS.text,
   },
   headerSubtitle: {
     fontSize: 14 * scaleW,
-    color: THEME.textSecondary,
+    color: COLORS.textDescription,
+  },
+  headerRight: {
+    marginLeft: 'auto',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.buttonColor,
+    paddingHorizontal: 16 * scaleW,
+    paddingVertical: 8 * scaleH,
+    borderRadius: 8 * scaleW,
+  },
+  headerSaveText: {
+    color: COLORS.darkerColor,
+    fontSize: 14 * scaleW,
+    fontWeight: '600',
   },
   content: {
     flex: 1,
@@ -815,11 +829,10 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: THEME.cardBackground,
-    marginHorizontal: 20 * scaleW,
-    marginVertical: 16 * scaleH,
-    borderRadius: 12 * scaleW,
+    marginBottom: 16 * scaleH,
     padding: 4 * scaleW,
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
   },
   tabButton: {
     flex: 1,
@@ -830,23 +843,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabButtonActive: {
-    backgroundColor: THEME.primary,
+    backgroundColor: COLORS.buttonColor,
   },
   tabIcon: {
     fontSize: 20 * scaleW,
   },
   sectionContainer: {
-    backgroundColor: THEME.cardBackground,
     borderRadius: 12 * scaleW,
     padding: 16 * scaleW,
     marginBottom: 16 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.darkColor,
   },
   switchButton: {
     transform: [{scaleX: 0.9}, {scaleY: 0.9}],
   },
   accordionContainer: {
     marginVertical: 8 * scaleH,
-    backgroundColor: THEME.cardBackground,
+    backgroundColor: COLORS.darkColor,
     borderRadius: 12 * scaleW,
     overflow: 'hidden',
   },
@@ -864,7 +879,7 @@ const styles = StyleSheet.create({
     width: 40 * scaleW,
     height: 40 * scaleW,
     borderRadius: 20 * scaleW,
-    backgroundColor: THEME.primary + '20',
+    backgroundColor: COLORS.primaryColor + '20',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12 * scaleW,
@@ -875,11 +890,11 @@ const styles = StyleSheet.create({
   accordionTitle: {
     fontSize: 16 * scaleW,
     fontWeight: '600',
-    color: THEME.text,
+    color: COLORS.text,
   },
   chevron: {
     fontSize: 12 * scaleW,
-    color: THEME.textSecondary,
+    color: COLORS.inputPlaceHolder,
     transform: [{rotate: '0deg'}],
   },
   chevronExpanded: {
@@ -898,12 +913,12 @@ const styles = StyleSheet.create({
   labelText: {
     fontSize: 14 * scaleW,
     fontWeight: '500',
-    color: THEME.text,
+    color: COLORS.textGreen,
     marginBottom: 4 * scaleH,
   },
   descriptionText: {
     fontSize: 12 * scaleW,
-    color: THEME.textSecondary,
+    color: COLORS.textDescription,
   },
   settingControl: {
     // Control wrapper
@@ -918,7 +933,7 @@ const styles = StyleSheet.create({
   },
   sliderValue: {
     fontSize: 14 * scaleW,
-    color: THEME.accent,
+    color: COLORS.textYellow,
     fontWeight: '600',
     marginLeft: 12 * scaleW,
     minWidth: 50 * scaleW,
@@ -927,19 +942,21 @@ const styles = StyleSheet.create({
   numericInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: THEME.border,
+    backgroundColor: COLORS.inputPlaceHolder,
     borderRadius: 8 * scaleW,
     paddingHorizontal: 12 * scaleW,
     height: 44 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   numericInput: {
     flex: 1,
     fontSize: 14 * scaleW,
-    color: THEME.text,
+    color: COLORS.text,
   },
   inputSuffix: {
     fontSize: 14 * scaleW,
-    color: THEME.textSecondary,
+    color: COLORS.inputPlaceHolder,
     marginLeft: 8 * scaleW,
   },
   dropdownContainer: {
@@ -949,78 +966,101 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: THEME.border,
+    backgroundColor: COLORS.inputPlaceHolder,
     borderRadius: 8 * scaleW,
     paddingHorizontal: 12 * scaleW,
     height: 44 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   dropdownText: {
     fontSize: 14 * scaleW,
-    color: THEME.text,
+    color: COLORS.text,
   },
   dropdownMenu: {
     position: 'absolute',
     top: 48 * scaleH,
     left: 0,
     right: 0,
-    backgroundColor: THEME.cardBackground,
+    backgroundColor: COLORS.darkColor,
     borderRadius: 8 * scaleW,
     borderWidth: 1,
-    borderColor: THEME.border,
+    borderColor: COLORS.border,
     zIndex: 1000,
   },
   dropdownOption: {
     paddingHorizontal: 12 * scaleW,
     paddingVertical: 12 * scaleH,
     borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    borderBottomColor: COLORS.border,
   },
   dropdownOptionText: {
     fontSize: 14 * scaleW,
-    color: THEME.text,
+    color: COLORS.text,
   },
   textInputContainer: {
-    backgroundColor: THEME.border,
+    backgroundColor: COLORS.inputPlaceHolder,
     borderRadius: 8 * scaleW,
     paddingHorizontal: 12 * scaleW,
     height: 44 * scaleH,
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   textInputStyle: {
     fontSize: 14 * scaleW,
-    color: THEME.text,
+    color: COLORS.text,
   },
   bottomButtons: {
     flexDirection: 'row',
     paddingHorizontal: 20 * scaleW,
     paddingVertical: 16 * scaleH,
     borderTopWidth: 1,
-    borderTopColor: THEME.border,
+    borderTopColor: COLORS.border,
     gap: 12 * scaleW,
+    backgroundColor: COLORS.darkerColor,
   },
   resetButton: {
     flex: 1,
-    backgroundColor: THEME.border,
+    backgroundColor: COLORS.border,
     borderRadius: 12 * scaleW,
     paddingVertical: 16 * scaleH,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
   },
   resetButtonText: {
     fontSize: 16 * scaleW,
     fontWeight: '600',
-    color: THEME.textSecondary,
+    color: COLORS.inputPlaceHolder,
   },
   saveButton: {
     flex: 1,
-    backgroundColor: THEME.primary,
+    backgroundColor: COLORS.primaryColor,
     borderRadius: 12 * scaleW,
     paddingVertical: 16 * scaleH,
     alignItems: 'center',
+    shadowColor: COLORS.primaryColor,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 6,
   },
   saveButtonText: {
     fontSize: 16 * scaleW,
     fontWeight: '600',
-    color: THEME.background,
+    color: COLORS.darkerColor,
   },
 });
 

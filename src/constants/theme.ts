@@ -16,6 +16,7 @@ export const COLORS = {
 
   //warning
   warning: 'rgba(235, 45, 75, 1)',
+  success: 'rgba(118, 217, 2, 1)',
 };
 
 const appTheme = {COLORS};

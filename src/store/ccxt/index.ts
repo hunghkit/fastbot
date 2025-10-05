@@ -368,6 +368,8 @@ export const fetchPositions = createAsyncThunk(
     try {
       const ExchangeClass = ccxt[exchangeKey] as any;
 
+      console.log('ExchangeClass');
+
       if (!ExchangeClass) {
         throw new Error(`Exchange ${exchangeKey} not found`);
       }
@@ -381,30 +383,28 @@ export const fetchPositions = createAsyncThunk(
 
       const positionsData = await exchange.fetchPositions();
 
-      const positions: Position[] = positionsData
-        .filter((pos: any) => pos.size && pos.size !== 0) // Only active positions
-        .map((pos: any) => ({
-          id: pos.id || `${pos.symbol}_${pos.side}`,
-          symbol: pos.symbol,
-          side: pos.side === 'long' ? 'long' : 'short',
-          size: Math.abs(pos.size || 0),
-          notional: pos.notional || 0,
-          marginMode: pos.marginMode || 'cross',
-          leverage: pos.leverage || 1,
-          unrealizedPnl: pos.unrealizedPnl || 0,
-          unrealizedPnlPercentage: pos.percentage || 0,
-          entryPrice: pos.entryPrice || 0,
-          markPrice: pos.markPrice || 0,
-          liquidationPrice: pos.liquidationPrice || 0,
-          margin: pos.margin || 0,
-          marginRatio: pos.marginRatio || 0,
-          timestamp: pos.timestamp || Date.now(),
-          contracts: pos.contracts,
-          contractSize: pos.contractSize,
-          initialMargin: pos.initialMargin,
-          maintenanceMargin: pos.maintenanceMargin,
-          info: pos.info,
-        }));
+      const positions: Position[] = positionsData.map((pos: any) => ({
+        id: pos.id || `${pos.symbol}_${pos.side}`,
+        symbol: pos?.info?.symbol,
+        side: pos.side === 'long' ? 'long' : 'short',
+        size: pos.contracts,
+        notional: pos.notional || 0,
+        marginMode: pos.marginMode || 'cross',
+        leverage: pos.leverage || 1,
+        unrealizedPnl: pos.unrealizedPnl || 0,
+        unrealizedPnlPercentage: pos.percentage || 0,
+        entryPrice: pos.entryPrice || 0,
+        markPrice: pos.markPrice || 0,
+        liquidationPrice: pos.liquidationPrice || 0,
+        margin: pos?.initialMargin || 0,
+        marginRatio: pos.marginRatio || 0,
+        timestamp: pos.timestamp || Date.now(),
+        contracts: pos.contracts,
+        contractSize: pos.contractSize,
+        initialMargin: pos.initialMargin,
+        maintenanceMargin: pos.maintenanceMargin,
+        info: pos.info,
+      }));
 
       return {exchangeKey, positions};
     } catch (error: any) {
@@ -445,11 +445,20 @@ export const fetchOrders = createAsyncThunk(
         ...extractParams,
       });
 
-      const ordersData = await exchange.fetchOpenOrders(symbol);
+      const ordersData = await exchange.fetchOpenOrders(
+        undefined,
+        undefined,
+        100,
+        {
+          planType: 'profit_loss',
+        },
+      );
+
+      console.log('ordersData', JSON.stringify(ordersData[0], null, 2));
 
       const orders: Order[] = ordersData.map((order: any) => ({
         id: order.id,
-        symbol: order.symbol,
+        symbol: order.info?.symbol,
         type: order.type || 'limit',
         side: order.side,
         amount: order.amount || 0,
@@ -503,9 +512,6 @@ export const fetchCurrencyDetail = createAsyncThunk(
       }
 
       const exchange = new ExchangeClass({
-        apiKey: apiKey || '',
-        secret: secret || '',
-        password: password || '',
         ...extractParams,
       });
 
@@ -515,18 +521,6 @@ export const fetchCurrencyDetail = createAsyncThunk(
       // Fetch funding rate if available (for perpetual contracts)
       let fundingRate = 0;
       let fundingCountdown = '00:00:00';
-
-      try {
-        const fundingData = await exchange.fetchFundingRate(
-          symbol || 'BTCUSDT',
-        );
-        fundingRate = fundingData.fundingRate || 0;
-        fundingCountdown = fundingData.fundingTime
-          ? new Date(fundingData.fundingTime).toLocaleTimeString('en-GB')
-          : '00:00:00';
-      } catch (fundingError) {
-        // Funding rate not available for this symbol
-      }
 
       const currencyDetail: CurrencyDetail = {
         symbol: tickerData.symbol,

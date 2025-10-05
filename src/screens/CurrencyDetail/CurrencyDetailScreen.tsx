@@ -10,10 +10,15 @@ import React, {useState, useEffect} from 'react';
 import Text from '../../components/Text/Text';
 import {COLORS} from '../../constants/theme';
 import {scaleH} from '../../utils/dimensions';
-import {useCCXTCurrencyDetail} from '../../store/ccxt/hooks';
-import {CurrencyDetail as CurrencyDetailType} from '../../store/ccxt/index';
+import {
+  useCCXTCurrencyDetail,
+  useCCXTPositions,
+  useCCXTOrders,
+} from '../../store/ccxt/hooks';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
 import TradingViewChart from '../../components/Chart/TradingViewChart';
+import PositionsList from '../Dashboard/components/PositionsList';
+import OrdersList from '../Dashboard/components/OrdersList';
 
 type CurrencyDetailScreenProps = {
   navigation: any;
@@ -27,16 +32,29 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   const {symbol = 'BTCUSDT'} = route.params || {};
   const {currencyDetail, loading, error, loadCurrencyDetail} =
     useCCXTCurrencyDetail();
+  const {
+    positions,
+    loading: positionsLoading,
+    loadPositions,
+  } = useCCXTPositions();
+  const {orders, loading: ordersLoading, loadOrders} = useCCXTOrders();
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
+  const [currentTab, setCurrentTab] = useState<'positions' | 'orders'>(
+    'positions',
+  );
 
   useEffect(() => {
     loadCurrencyDetail(symbol);
+    loadPositions();
+    loadOrders();
   }, [symbol]);
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
     loadCurrencyDetail(symbol);
+    loadPositions();
+    loadOrders();
     setTimeout(() => {
       setRefreshing(false);
     }, 1000);
@@ -89,81 +107,68 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     navigation.goBack();
   };
 
-  if (loading && !refreshing) {
-    return (
-      <LayoutContainer>
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: COLORS.darkerColor,
-          }}>
-          <ActivityIndicator size="large" color={COLORS.buttonColor} />
-          <Text
-            color={COLORS.textDescription}
-            size={14}
-            font="medium"
-            marginTop={8 * scaleH}>
-            Đang tải thông tin...
-          </Text>
-        </View>
-      </LayoutContainer>
-    );
-  }
+  // Filter positions and orders by current symbol
+  const filteredPositions = positions.filter(
+    position => position.symbol === symbol,
+  );
+  const filteredOrders = orders.filter(order => order.symbol === symbol);
 
-  if (error) {
-    return (
-      <LayoutContainer>
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: COLORS.darkerColor,
-            padding: 20 * scaleH,
-          }}>
-          <Text color={COLORS.warning} size={16} font="medium">
-            Lỗi: {error}
-          </Text>
-          <TouchableOpacity
-            onPress={() => loadCurrencyDetail(symbol)}
-            style={{
-              marginTop: 12 * scaleH,
-              backgroundColor: COLORS.buttonColor,
-              paddingHorizontal: 16 * scaleH,
-              paddingVertical: 8 * scaleH,
-              borderRadius: 6 * scaleH,
-            }}>
-            <Text font="medium" size={14} color="white">
-              Thử lại
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </LayoutContainer>
+  const handleCloseAll = () => {
+    Alert.alert(
+      'Đóng tất cả',
+      `Bạn có chắc chắn muốn đóng tất cả các position cho ${symbol}?`,
+      [
+        {text: 'Hủy', style: 'cancel'},
+        {
+          text: 'Đóng tất cả',
+          style: 'destructive',
+          onPress: () => {
+            // TODO: Implement close all positions for this symbol
+            console.log('Close all positions for', symbol);
+          },
+        },
+      ],
     );
-  }
+  };
 
-  if (!currencyDetail) {
-    return (
-      <LayoutContainer>
-        <View
-          style={{
-            flex: 1,
-            justifyContent: 'center',
-            alignItems: 'center',
-            backgroundColor: COLORS.darkerColor,
-          }}>
-          <Text color={COLORS.textDescription} size={16} font="medium">
-            Không có dữ liệu
-          </Text>
-        </View>
-      </LayoutContainer>
+  const handleCancelAll = () => {
+    Alert.alert(
+      'Hủy tất cả',
+      `Bạn có chắc chắn muốn hủy tất cả các orders cho ${symbol}?`,
+      [
+        {text: 'Hủy', style: 'cancel'},
+        {
+          text: 'Hủy tất cả',
+          style: 'destructive',
+          onPress: () => {
+            // TODO: Implement cancel all orders for this symbol
+            console.log('Cancel all orders for', symbol);
+          },
+        },
+      ],
     );
-  }
+  };
+
+  // if (!currencyDetail) {
+  //   return (
+  //     <LayoutContainer>
+  //       <View
+  //         style={{
+  //           flex: 1,
+  //           justifyContent: 'center',
+  //           alignItems: 'center',
+  //           backgroundColor: COLORS.darkerColor,
+  //         }}>
+  //         <Text color={COLORS.textDescription} size={16} font="medium">
+  //           Không có dữ liệu
+  //         </Text>
+  //       </View>
+  //     </LayoutContainer>
+  //   );
+  // }
 
   return (
-    <LayoutContainer>
+    <LayoutContainer padding={0}>
       <ScrollView
         style={{flex: 1}}
         refreshControl={
@@ -179,7 +184,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
           style={{
             paddingHorizontal: 16 * scaleH,
             paddingVertical: 12 * scaleH,
-            backgroundColor: COLORS.darkerColor,
             borderBottomWidth: 1,
             borderBottomColor: COLORS.inputPlaceHolder,
           }}>
@@ -191,33 +195,32 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
               alignItems: 'center',
               marginBottom: 12 * scaleH,
             }}>
-            <TouchableOpacity onPress={handleBackPress}>
-              <Text color={COLORS.buttonColor} size={18} font="bold">
-                ←
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setShowDropdown(!showDropdown)}
+            <View
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                backgroundColor: COLORS.inputPlaceHolder,
-                paddingHorizontal: 12 * scaleH,
-                paddingVertical: 8 * scaleH,
-                borderRadius: 6 * scaleH,
+                gap: 8 * scaleH,
               }}>
-              <Text font="bold" size={16} color="white">
-                {currencyDetail.symbol}
-              </Text>
-              <Text
-                color={COLORS.textDescription}
-                size={14}
-                marginLeft={4 * scaleH}>
-                ▼
-              </Text>
-            </TouchableOpacity>
+              <TouchableOpacity onPress={handleBackPress}>
+                <Text color={COLORS.buttonColor} size={18} font="bold">
+                  ←
+                </Text>
+              </TouchableOpacity>
 
+              <TouchableOpacity
+                onPress={() => setShowDropdown(!showDropdown)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingHorizontal: 12 * scaleH,
+                  paddingVertical: 8 * scaleH,
+                  borderRadius: 6 * scaleH,
+                }}>
+                <Text font="bold" size={16} color="white">
+                  {currencyDetail?.symbol}
+                </Text>
+              </TouchableOpacity>
+            </View>
             <View
               style={{
                 flexDirection: 'row',
@@ -237,73 +240,75 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                   </Text>
                 </View>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleMenuPress}>
-                <View
-                  style={{
-                    backgroundColor: COLORS.inputPlaceHolder,
-                    paddingHorizontal: 8 * scaleH,
-                    paddingVertical: 6 * scaleH,
-                    borderRadius: 4 * scaleH,
-                  }}>
-                  <Text color="white" size={12}>
-                    ⋯
+            </View>
+          </View>
+          {loading && !refreshing && !currencyDetail ? (
+            <View
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+                backgroundColor: COLORS.darkerColor,
+              }}>
+              <ActivityIndicator size="large" color={COLORS.buttonColor} />
+              <Text
+                color={COLORS.textDescription}
+                size={14}
+                font="medium"
+                marginTop={8 * scaleH}>
+                Đang tải thông tin...
+              </Text>
+            </View>
+          ) : (
+            !!currencyDetail && (
+              <>
+                <View style={{marginBottom: 8 * scaleH}}>
+                  <Text font="medium" size={14} color={COLORS.textDescription}>
+                    {currencyDetail.type.charAt(0).toUpperCase() +
+                      currencyDetail.type.slice(1)}
                   </Text>
                 </View>
-              </TouchableOpacity>
-            </View>
-          </View>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: 8 * scaleH,
+                  }}>
+                  <View>
+                    <Text font="bold" size={18} color="white">
+                      {formatNumber(currencyDetail.price)}
+                    </Text>
+                    <Text
+                      font="medium"
+                      size={12}
+                      color={getChangeColor(
+                        currencyDetail.change24hPercentage,
+                      )}>
+                      {formatPercentage(currencyDetail.change24hPercentage)}
+                    </Text>
+                  </View>
 
-          {/* Symbol Info */}
-          <View style={{marginBottom: 8 * scaleH}}>
-            <Text font="medium" size={14} color={COLORS.textDescription}>
-              {currencyDetail.type.charAt(0).toUpperCase() +
-                currencyDetail.type.slice(1)}
-            </Text>
-          </View>
-
-          {/* Price and Change */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 8 * scaleH,
-            }}>
-            <View>
-              <Text font="bold" size={18} color="white">
-                {formatNumber(currencyDetail.price)}
-              </Text>
-              <Text
-                font="medium"
-                size={12}
-                color={getChangeColor(currencyDetail.change24hPercentage)}>
-                {formatPercentage(currencyDetail.change24hPercentage)}
-              </Text>
-            </View>
-
-            <View style={{alignItems: 'flex-end'}}>
-              <Text font="medium" size={10} color={COLORS.textDescription}>
-                Funding rate / Countdown
-              </Text>
-              <Text font="bold" size={12} color="white">
-                {formatPercentage(currencyDetail.fundingRate * 100)} /{' '}
-                {currencyDetail.fundingCountdown}
-              </Text>
-            </View>
-          </View>
-
-          {/* TradingView Chart */}
-          <TradingViewChart
-            symbol={currencyDetail.symbol}
-            price={currencyDetail.price}
-            change24h={currencyDetail.change24h}
-            change24hPercentage={currencyDetail.change24hPercentage}
-            height={120}
-          />
+                  <View style={{alignItems: 'flex-end'}}>
+                    <Text
+                      font="medium"
+                      size={10}
+                      color={COLORS.textDescription}>
+                      Funding rate / Countdown
+                    </Text>
+                    <Text font="bold" size={12} color="white">
+                      {formatPercentage(currencyDetail.fundingRate * 100)} /{' '}
+                      {currencyDetail.fundingCountdown}
+                    </Text>
+                  </View>
+                </View>
+              </>
+            )
+          )}
         </View>
 
         {/* Main Content */}
-        <View style={{padding: 12 * scaleH}}>
+        <View style={{padding: 12 * scaleH, paddingHorizontal: 0}}>
           {/* Order Entry and Order Book Row */}
           <View
             style={{
@@ -517,7 +522,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
               {/* Action Buttons */}
               <View
                 style={{
-                  flexDirection: 'row',
                   gap: 6 * scaleH,
                 }}>
                 <TouchableOpacity
@@ -591,254 +595,174 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                     <Text font="medium" size={8} color="white">
                       {formatNumber(order.amount)}
                     </Text>
-                    <Text font="medium" size={8} color="white">
-                      {formatNumber(order.total)}
-                    </Text>
                   </View>
                 ))}
 
-                {/* Current Price */}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    paddingVertical: 4 * scaleH,
-                    borderTopWidth: 1,
-                    borderBottomWidth: 1,
-                    borderColor: COLORS.inputPlaceHolder,
-                    marginVertical: 2 * scaleH,
-                  }}>
-                  <Text font="bold" size={10} color="white">
-                    {formatNumber(currencyDetail.price)}
-                  </Text>
-                  <Text font="bold" size={10} color="white">
-                    {formatNumber(currencyDetail.price)}
-                  </Text>
-                  <Text font="bold" size={10} color="white">
-                    {formatNumber(currencyDetail.price)}
-                  </Text>
-                </View>
-
-                {/* Buy Orders */}
-                {[
-                  {price: 120275.3, amount: 0.0, total: 0.0},
-                  {price: 120275.2, amount: 0.0, total: 0.0},
-                  {price: 120275.1, amount: 0.0, total: 0.0},
-                ].map((order, index) => (
+                {!!currencyDetail && (
                   <View
-                    key={`buy-${index}`}
                     style={{
                       flexDirection: 'row',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      paddingVertical: 2 * scaleH,
+                      paddingVertical: 4 * scaleH,
+                      borderTopWidth: 1,
+                      borderBottomWidth: 1,
+                      borderColor: COLORS.inputPlaceHolder,
+                      marginVertical: 2 * scaleH,
                     }}>
-                    <Text font="medium" size={8} color={COLORS.textGreen}>
-                      {formatNumber(order.price)}
+                    <Text font="bold" size={10} color="white">
+                      {formatNumber(currencyDetail.price)}
                     </Text>
-                    <Text font="medium" size={8} color="white">
-                      {formatNumber(order.amount)}
-                    </Text>
-                    <Text font="medium" size={8} color="white">
-                      {formatNumber(order.total)}
+                    <Text font="bold" size={10} color="white">
+                      {formatNumber(currencyDetail.price)}
                     </Text>
                   </View>
-                ))}
+                )}
+
+                {!!currencyDetail &&
+                  [
+                    {price: 120275.3, amount: 0.0, total: 0.0},
+                    {price: 120275.2, amount: 0.0, total: 0.0},
+                    {price: 120275.1, amount: 0.0, total: 0.0},
+                  ].map((order, index) => (
+                    <View
+                      key={`buy-${index}`}
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        paddingVertical: 2 * scaleH,
+                      }}>
+                      <Text font="medium" size={8} color={COLORS.textGreen}>
+                        {formatNumber(order.price)}
+                      </Text>
+                      <Text font="medium" size={8} color="white">
+                        {formatNumber(order.amount)}
+                      </Text>
+                      <Text font="medium" size={8} color="white">
+                        {formatNumber(order.total)}
+                      </Text>
+                    </View>
+                  ))}
               </View>
             </View>
           </View>
-
-          {/* Stats Grid */}
+          {/* Positions and Orders Section */}
           <View
             style={{
-              backgroundColor: COLORS.darkerColor,
               borderRadius: 8 * scaleH,
               padding: 12 * scaleH,
               marginBottom: 12 * scaleH,
             }}>
-            <Text font="bold" size={14} color="white" marginBottom={8 * scaleH}>
-              24h Statistics
+            <Text
+              font="bold"
+              size={16}
+              color="white"
+              marginBottom={16 * scaleH}>
+              Trading Activity
             </Text>
 
+            {/* Tab Navigation */}
             <View
               style={{
                 flexDirection: 'row',
-                justifyContent: 'space-between',
-                marginBottom: 8 * scaleH,
+                marginBottom: 16 * scaleH,
+                gap: 8 * scaleH,
               }}>
-              <View style={{flex: 1}}>
-                <Text font="medium" size={10} color={COLORS.textDescription}>
-                  24h Volume
-                </Text>
-                <Text font="bold" size={12} color="white">
-                  {formatVolume(currencyDetail.volume24h)}
-                </Text>
-              </View>
-
-              <View style={{flex: 1, alignItems: 'center'}}>
-                <Text font="medium" size={10} color={COLORS.textDescription}>
-                  24h High
-                </Text>
-                <Text font="bold" size={12} color="white">
-                  {formatNumber(currencyDetail.high24h)}
-                </Text>
-              </View>
-
-              <View style={{flex: 1, alignItems: 'flex-end'}}>
-                <Text font="medium" size={10} color={COLORS.textDescription}>
-                  24h Low
-                </Text>
-                <Text font="bold" size={12} color="white">
-                  {formatNumber(currencyDetail.low24h)}
-                </Text>
-              </View>
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-              }}>
-              <View style={{flex: 1}}>
-                <Text font="medium" size={10} color={COLORS.textDescription}>
-                  Change 24h
-                </Text>
-                <Text
-                  font="bold"
-                  size={12}
-                  color={getChangeColor(currencyDetail.change24hPercentage)}>
-                  {formatNumber(currencyDetail.change24h)}
-                </Text>
-              </View>
-
-              <View style={{flex: 1, alignItems: 'center'}}>
-                <Text font="medium" size={10} color={COLORS.textDescription}>
-                  Open Interest
-                </Text>
-                <Text font="bold" size={12} color="white">
-                  {currencyDetail.openInterest
-                    ? formatVolume(currencyDetail.openInterest)
-                    : 'N/A'}
-                </Text>
-              </View>
-
-              <View style={{flex: 1, alignItems: 'flex-end'}}>
-                <Text font="medium" size={10} color={COLORS.textDescription}>
-                  Last Update
-                </Text>
-                <Text font="bold" size={12} color="white">
-                  {new Date(currencyDetail.timestamp).toLocaleTimeString()}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Additional Info */}
-          <View
-            style={{
-              backgroundColor: COLORS.darkerColor,
-              borderRadius: 8 * scaleH,
-              padding: 12 * scaleH,
-            }}>
-            <Text font="bold" size={14} color="white" marginBottom={8 * scaleH}>
-              Market Information
-            </Text>
-
-            <View style={{gap: 6 * scaleH}}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}>
-                <Text font="medium" size={12} color={COLORS.textDescription}>
-                  Symbol
-                </Text>
-                <Text font="bold" size={14} color="white">
-                  {currencyDetail.symbol}
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}>
-                <Text font="medium" size={12} color={COLORS.textDescription}>
-                  Type
-                </Text>
-                <Text font="bold" size={14} color="white">
-                  {currencyDetail.type.toUpperCase()}
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}>
-                <Text font="medium" size={12} color={COLORS.textDescription}>
-                  Current Price
-                </Text>
-                <Text font="bold" size={14} color="white">
-                  {formatNumber(currencyDetail.price)} USDT
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}>
-                <Text font="medium" size={12} color={COLORS.textDescription}>
-                  Funding Rate
-                </Text>
-                <Text font="bold" size={14} color="white">
-                  {formatPercentage(currencyDetail.fundingRate * 100)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Dropdown */}
-        {showDropdown && (
-          <View
-            style={{
-              position: 'absolute',
-              top: 60 * scaleH,
-              left: 16 * scaleH,
-              right: 16 * scaleH,
-              backgroundColor: COLORS.inputPlaceHolder,
-              borderRadius: 8 * scaleH,
-              padding: 8 * scaleH,
-              zIndex: 1000,
-            }}>
-            {['BTCUSDT', 'ETHUSDT', 'ADAUSDT', 'SOLUSDT'].map(sym => (
               <TouchableOpacity
-                key={sym}
-                onPress={() => handleSymbolSelect(sym)}
+                onPress={() => setCurrentTab('positions')}
                 style={{
+                  flex: 1,
                   paddingVertical: 8 * scaleH,
                   paddingHorizontal: 12 * scaleH,
-                  borderRadius: 4 * scaleH,
+                  borderRadius: 6 * scaleH,
                   backgroundColor:
-                    sym === symbol ? COLORS.buttonColor : 'transparent',
+                    currentTab === 'positions'
+                      ? COLORS.buttonColor
+                      : 'transparent',
+                  borderWidth: 1,
+                  borderColor:
+                    currentTab === 'positions'
+                      ? COLORS.buttonColor
+                      : COLORS.inputPlaceHolder,
                 }}>
                 <Text
                   font="medium"
                   size={14}
-                  color={sym === symbol ? 'white' : COLORS.textDescription}>
-                  {sym}
+                  color={
+                    currentTab === 'positions'
+                      ? 'white'
+                      : COLORS.textDescription
+                  }
+                  center>
+                  Positions ({filteredPositions.length})
                 </Text>
               </TouchableOpacity>
-            ))}
+              <TouchableOpacity
+                onPress={() => setCurrentTab('orders')}
+                style={{
+                  flex: 1,
+                  paddingVertical: 8 * scaleH,
+                  paddingHorizontal: 12 * scaleH,
+                  borderRadius: 6 * scaleH,
+                  backgroundColor:
+                    currentTab === 'orders'
+                      ? COLORS.buttonColor
+                      : 'transparent',
+                  borderWidth: 1,
+                  borderColor:
+                    currentTab === 'orders'
+                      ? COLORS.buttonColor
+                      : COLORS.inputPlaceHolder,
+                }}>
+                <Text
+                  font="medium"
+                  size={14}
+                  color={
+                    currentTab === 'orders' ? 'white' : COLORS.textDescription
+                  }
+                  center>
+                  Orders ({filteredOrders.length})
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Content */}
+            {currentTab === 'positions' ? (
+              filteredPositions.length > 0 ? (
+                <PositionsList
+                  positions={filteredPositions}
+                  loading={positionsLoading}
+                  error={null}
+                  onRefresh={loadPositions}
+                  onCloseAll={handleCloseAll}
+                />
+              ) : (
+                <View
+                  style={{alignItems: 'center', paddingVertical: 20 * scaleH}}>
+                  <Text color={COLORS.textDescription} size={14} font="medium">
+                    Không có position nào cho {symbol}
+                  </Text>
+                </View>
+              )
+            ) : filteredOrders.length > 0 ? (
+              <OrdersList
+                orders={filteredOrders}
+                loading={ordersLoading}
+                error={null}
+                onRefresh={loadOrders}
+                onCancelAll={handleCancelAll}
+              />
+            ) : (
+              <View
+                style={{alignItems: 'center', paddingVertical: 20 * scaleH}}>
+                <Text color={COLORS.textDescription} size={14} font="medium">
+                  Không có order nào cho {symbol}
+                </Text>
+              </View>
+            )}
           </View>
-        )}
+        </View>
       </ScrollView>
     </LayoutContainer>
   );

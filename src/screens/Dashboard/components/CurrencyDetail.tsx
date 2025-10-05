@@ -4,7 +4,7 @@ import Text from '../../../components/Text/Text';
 import {COLORS} from '../../../constants/theme';
 import {scaleH} from '../../../utils/dimensions';
 import {useCCXTCurrencyDetail} from '../../../store/ccxt/hooks';
-import {CurrencyDetail as CurrencyDetailType} from '../../../store/ccxt/index';
+import {useNavigation} from '@react-navigation/native';
 
 type CurrencyDetailProps = {
   symbol?: string;
@@ -15,6 +15,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
   symbol = 'BTCUSDT',
   refresh,
 }) => {
+  const navigation = useNavigation();
   const {currencyDetail, loading, error, loadCurrencyDetail} =
     useCCXTCurrencyDetail();
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
@@ -52,7 +53,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
   };
 
   const getChangeColor = (change: number) => {
-    return change >= 0 ? COLORS.success : COLORS.warning;
+    return change >= 0 ? COLORS.textGreen : COLORS.warning;
   };
 
   const handleSymbolSelect = (newSymbol: string) => {
@@ -72,11 +73,11 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
     ]);
   };
 
-  if (loading) {
+  if (loading && !currencyDetail) {
     return (
       <View
         style={{
-          backgroundColor: COLORS.darkerColor,
+          marginTop: 16 * scaleH,
           borderRadius: 12 * scaleH,
           padding: 16 * scaleH,
           marginBottom: 16 * scaleH,
@@ -98,7 +99,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
     return (
       <View
         style={{
-          backgroundColor: COLORS.darkerColor,
+          marginTop: 16 * scaleH,
           borderRadius: 12 * scaleH,
           padding: 16 * scaleH,
           marginBottom: 16 * scaleH,
@@ -128,7 +129,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
     return (
       <View
         style={{
-          backgroundColor: COLORS.darkerColor,
+          marginTop: 16 * scaleH,
           borderRadius: 12 * scaleH,
           padding: 16 * scaleH,
           marginBottom: 16 * scaleH,
@@ -142,11 +143,17 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
   }
 
   return (
-    <View
+    <TouchableOpacity
+      onPress={() =>
+        navigation.navigate('CurrencyDetailScreen', {
+          symbol: currencyDetail.symbol,
+        })
+      }
       style={{
         backgroundColor: COLORS.darkerColor,
         borderRadius: 12 * scaleH,
         padding: 16 * scaleH,
+        marginTop: 16 * scaleH,
         marginBottom: 16 * scaleH,
       }}>
       {/* Header */}
@@ -157,42 +164,11 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
           alignItems: 'center',
           marginBottom: 12 * scaleH,
         }}>
-        <TouchableOpacity
-          onPress={() => setShowDropdown(!showDropdown)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: COLORS.inputPlaceHolder,
-            paddingHorizontal: 12 * scaleH,
-            paddingVertical: 8 * scaleH,
-            borderRadius: 6 * scaleH,
-          }}>
-          <Text font="bold" size={16} color="white">
-            {currencyDetail.symbol}
-          </Text>
-          <Text
-            color={COLORS.textDescription}
-            size={14}
-            marginLeft={4 * scaleH}>
-            ▼
-          </Text>
-        </TouchableOpacity>
-
+        <Text font="bold" size={16} color="white">
+          {currencyDetail.symbol}
+        </Text>
         <View
           style={{flexDirection: 'row', alignItems: 'center', gap: 8 * scaleH}}>
-          <TouchableOpacity onPress={handleChartPress}>
-            <View
-              style={{
-                backgroundColor: COLORS.inputPlaceHolder,
-                paddingHorizontal: 8 * scaleH,
-                paddingVertical: 6 * scaleH,
-                borderRadius: 4 * scaleH,
-              }}>
-              <Text color="white" size={12}>
-                📊
-              </Text>
-            </View>
-          </TouchableOpacity>
           <TouchableOpacity onPress={handleMenuPress}>
             <View
               style={{
@@ -229,23 +205,14 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
           <Text font="bold" size={24} color="white">
             {formatNumber(currencyDetail.price)}
           </Text>
+        </View>
+
+        <View style={{alignItems: 'flex-end'}}>
           <Text
             font="medium"
             size={16}
             color={getChangeColor(currencyDetail.change24hPercentage)}>
             {formatPercentage(currencyDetail.change24hPercentage)}
-          </Text>
-        </View>
-
-        <View style={{alignItems: 'flex-end'}}>
-          <Text font="medium" size={14} color={COLORS.textDescription}>
-            Funding rate
-          </Text>
-          <Text font="bold" size={16} color="white">
-            {formatPercentage(currencyDetail.fundingRate * 100)}
-          </Text>
-          <Text font="medium" size={12} color={COLORS.textDescription}>
-            / {currencyDetail.fundingCountdown}
           </Text>
         </View>
       </View>
@@ -284,42 +251,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
           </Text>
         </View>
       </View>
-
-      {/* Dropdown */}
-      {showDropdown && (
-        <View
-          style={{
-            position: 'absolute',
-            top: 50 * scaleH,
-            left: 16 * scaleH,
-            right: 16 * scaleH,
-            backgroundColor: COLORS.inputPlaceHolder,
-            borderRadius: 8 * scaleH,
-            padding: 8 * scaleH,
-            zIndex: 1000,
-          }}>
-          {['BTCUSDT', 'ETHUSDT', 'ADAUSDT', 'SOLUSDT'].map(sym => (
-            <TouchableOpacity
-              key={sym}
-              onPress={() => handleSymbolSelect(sym)}
-              style={{
-                paddingVertical: 8 * scaleH,
-                paddingHorizontal: 12 * scaleH,
-                borderRadius: 4 * scaleH,
-                backgroundColor:
-                  sym === symbol ? COLORS.buttonColor : 'transparent',
-              }}>
-              <Text
-                font="medium"
-                size={14}
-                color={sym === symbol ? 'white' : COLORS.textDescription}>
-                {sym}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-    </View>
+    </TouchableOpacity>
   );
 };
 

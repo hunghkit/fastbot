@@ -18,6 +18,9 @@ export type RootStackParamList = {
   Onboard: undefined;
   Profile: undefined;
   Lock: undefined;
+  AllPositions: undefined;
+  AllOrders: undefined;
+  CurrencyDetailScreen: {symbol: string};
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =

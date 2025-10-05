@@ -19,7 +19,8 @@ import OnboardScreen from '../screens/Onboard/OnboardScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
 import LockScreen from '../screens/Lock/LockScreen';
 import CurrencyDetailScreen from '../screens/CurrencyDetail/CurrencyDetailScreen';
-import CurrencyDetailScreenDemo from '../screens/CurrencyDetail/CurrencyDetailScreenDemo';
+import AllPositionsScreen from '../screens/AllPositions/AllPositionsScreen';
+import AllOrdersScreen from '../screens/AllOrders/AllOrdersScreen';
 
 const optionNavigator: StackNavigationOptions = {
   headerShown: false,
@@ -53,7 +54,7 @@ const MainNavigation = () => {
         <MainStack.Screen name="Home" component={Home} />
         <MainStack.Screen
           name="CurrencyDetailScreen"
-          component={CurrencyDetailScreenDemo}
+          component={CurrencyDetailScreen}
         />
         <MainStack.Screen name="Register" component={RegisterScreen} />
         <MainStack.Screen name="EmailOtpVerify" component={EmailVerifyScreen} />
@@ -74,6 +75,8 @@ const MainNavigation = () => {
             gestureDirection: 'horizontal-inverted',
           }}
         />
+        <MainStack.Screen name="AllPositions" component={AllPositionsScreen} />
+        <MainStack.Screen name="AllOrders" component={AllOrdersScreen} />
       </MainStack.Navigator>
     </NavigationContainer>
   );

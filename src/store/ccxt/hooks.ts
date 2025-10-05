@@ -52,6 +52,9 @@ import {
 import ccxt from 'ccxt';
 
 const exchangeAPIKey = {
+  password: '123456789',
+  apiKey: 'bg_6edd4e171feec888b6521324f053d63b',
+  secret: '3f49a8331b6ed50fbaf7561286e543cc31b197f4b15e2629e4d25670da5c064d',
   options: {
     market: 'swap',
     defaultType: 'swap',
@@ -68,7 +71,7 @@ export const useCCXT = () => {
   const tickers = useSelector(selectTickersByExchange);
   const balance = useSelector(selectBalanceByExchange);
   const exchangeInfo = useSelector(selectExchangeInfo);
-  const loading = useSelector(selectLoading);
+  const loading = useSelector(selectBalanceLoading);
   const error = useSelector(selectError);
 
   const loadMarkets = useCallback(
@@ -390,7 +393,6 @@ export const useCCXTCurrencyDetail = () => {
         fetchCurrencyDetail({
           exchangeKey: 'bitget',
           symbol,
-          ...exchangeAPIKey,
         }) as any,
       );
     },
