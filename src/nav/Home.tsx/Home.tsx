@@ -7,15 +7,11 @@ import {
 import DashboardScreen from '../../screens/Dashboard/DashboardScreen';
 import {RootStackParamList} from '../../../@types/navigation';
 import BotScreen from '../../screens/Bot/BotScreen';
-import HomeIcon from '../../components/svg/Home';
-import BotIcon from '../../components/svg/Bot';
 import TabButton from '../../components/TabButton/TabButton';
 import {scaleH} from '../../utils/dimensions';
-import ListIcon from '../../components/svg/List';
 import ListScreen from '../../screens/List/ListScreen';
-import HomeFocus from '../../components/svg/HomeFocus';
-import BotFocus from '../../components/svg/BotFocus';
-import ListFocus from '../../components/svg/ListFocus';
+import {Icon} from '../../components/Icon';
+import {COLORS} from '../../constants/theme';
 import TouchID from 'react-native-touch-id';
 import {useDispatch} from 'react-redux';
 import {loggedHandle} from '../../store/login';
@@ -36,21 +32,21 @@ const optionNavigator: BottomTabNavigationOptions = {
 const TabArr = [
   {
     name: 'Dashboard',
-    icon: <HomeIcon />,
+    icon: <Icon name="home" size={24} color={COLORS.textDescription} />,
     component: DashboardScreen,
-    iconFocus: <HomeFocus />,
+    iconFocus: <Icon name="home" size={24} color={COLORS.buttonColor} />,
   },
   {
     name: 'Bot',
-    icon: <BotIcon />,
+    icon: <Icon name="activity" size={24} color={COLORS.textDescription} />,
     component: BotScreen,
-    iconFocus: <BotFocus />,
+    iconFocus: <Icon name="activity" size={24} color={COLORS.buttonColor} />,
   },
   {
     name: 'List',
-    icon: <ListIcon />,
+    icon: <Icon name="list" size={24} color={COLORS.textDescription} />,
     component: ListScreen,
-    iconFocus: <ListFocus />,
+    iconFocus: <Icon name="list" size={24} color={COLORS.buttonColor} />,
   },
 ];
 

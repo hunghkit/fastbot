@@ -3,6 +3,12 @@ import React, {useState, useEffect} from 'react';
 import Text from '../../../components/Text/Text';
 import {COLORS} from '../../../constants/theme';
 import {scaleH} from '../../../utils/dimensions';
+import {
+  formatPrice,
+  formatVolume,
+  formatPercentage,
+  formatNumber,
+} from '../../../utils/formatters';
 import {useCCXTCurrencyDetail} from '../../../store/ccxt/hooks';
 import {useNavigation} from '@react-navigation/native';
 
@@ -29,28 +35,6 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
       loadCurrencyDetail(symbol);
     }
   }, [refresh]);
-
-  const formatNumber = (num: number, decimals: number = 2) => {
-    return new Intl.NumberFormat('en-US', {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    }).format(num);
-  };
-
-  const formatPercentage = (num: number) => {
-    return `${num >= 0 ? '+' : ''}${num.toFixed(2)}%`;
-  };
-
-  const formatVolume = (num: number) => {
-    if (num >= 1000000000) {
-      return `${(num / 1000000000).toFixed(2)}B`;
-    } else if (num >= 1000000) {
-      return `${(num / 1000000).toFixed(2)}M`;
-    } else if (num >= 1000) {
-      return `${(num / 1000).toFixed(2)}K`;
-    }
-    return formatNumber(num);
-  };
 
   const getChangeColor = (change: number) => {
     return change >= 0 ? COLORS.textGreen : COLORS.warning;

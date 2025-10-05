@@ -1,16 +1,43 @@
 import {useCallback} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
-import {RootState} from '../store/index';
 import {
   validateExchangeCredentials,
-  storeDataAuth,
-  disconnectExchange,
+  addExchange,
+  updateExchange,
+  removeExchange,
+  selectExchange,
   clearValidationError,
+  clearAllExchanges,
 } from '../store/exchange';
+import {
+  selectExchanges,
+  selectSelectedExchange,
+  selectSelectedExchangeId,
+  selectActiveExchanges,
+  selectIsValidating,
+  selectValidationError,
+  selectHasExchanges,
+  selectHasActiveExchanges,
+  selectExchangeCredentials,
+  selectConnectionStatus,
+  selectExchangeStats,
+} from '../store/exchange/selectors';
 
 export const useExchangeConnection = () => {
   const dispatch = useDispatch();
-  const exchangeData = useSelector((state: RootState) => state.exchange);
+
+  // Use selectors for better performance
+  const exchanges = useSelector(selectExchanges);
+  const selectedExchange = useSelector(selectSelectedExchange);
+  const selectedExchangeId = useSelector(selectSelectedExchangeId);
+  const activeExchanges = useSelector(selectActiveExchanges);
+  const isValidating = useSelector(selectIsValidating);
+  const validationError = useSelector(selectValidationError);
+  const hasExchanges = useSelector(selectHasExchanges);
+  const hasActiveExchanges = useSelector(selectHasActiveExchanges);
+  const credentials = useSelector(selectExchangeCredentials);
+  const connectionStatus = useSelector(selectConnectionStatus);
+  const stats = useSelector(selectExchangeStats);
 
   const connectExchange = useCallback(
     async ({
@@ -34,23 +61,6 @@ export const useExchangeConnection = () => {
           }),
         ).unwrap();
 
-        console.log({
-          validationResult,
-        });
-
-        // Store connection data
-        dispatch(
-          storeDataAuth({
-            exchangeKey: exchangeKey.toLowerCase(),
-            password,
-            apiKey,
-            apiSecretKey,
-            exchangeName: exchangeKey,
-            isActive: true,
-            connectedAt: new Date().toISOString(),
-          }),
-        );
-
         return {
           success: true,
           data: validationResult,
@@ -65,25 +75,47 @@ export const useExchangeConnection = () => {
     [dispatch],
   );
 
-  const disconnectExchangeConnection = useCallback(() => {
-    dispatch(disconnectExchange());
-  }, [dispatch]);
+  const disconnectExchange = useCallback(
+    (exchangeId: string) => {
+      dispatch(removeExchange(exchangeId));
+    },
+    [dispatch],
+  );
+
+  const selectExchangeConnection = useCallback(
+    (exchangeId: string) => {
+      dispatch(selectExchange(exchangeId));
+    },
+    [dispatch],
+  );
 
   const clearError = useCallback(() => {
     dispatch(clearValidationError());
   }, [dispatch]);
 
+  const clearAll = useCallback(() => {
+    dispatch(clearAllExchanges());
+  }, [dispatch]);
+
   return {
-    // Data
-    exchangeData,
-    isConnected: exchangeData.isActive,
-    isValidating: exchangeData.isValidating,
-    validationError: exchangeData.validationError,
-    lastValidation: exchangeData.lastValidation,
+    // State
+    exchanges,
+    selectedExchange,
+    selectedExchangeId,
+    activeExchanges,
+    isValidating,
+    validationError,
+    hasExchanges,
+    hasActiveExchanges,
+    credentials,
+    connectionStatus,
+    stats,
 
     // Actions
     connectExchange,
-    disconnectExchange: disconnectExchangeConnection,
+    disconnectExchange,
+    selectExchange: selectExchangeConnection,
     clearError,
+    clearAll,
   };
 };

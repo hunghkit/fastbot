@@ -10,6 +10,7 @@ import {
   fetchPositions,
   fetchOrders,
   fetchCurrencyDetail,
+  submitOrder,
   setSelectedExchange,
   clearError,
   clearMarkets,
@@ -18,6 +19,7 @@ import {
   clearPositions,
   clearOrders,
   clearCurrencyDetail,
+  clearOrderSubmission,
 } from './index';
 import {
   selectExchanges,
@@ -50,20 +52,28 @@ import {
   selectBalanceStats,
 } from './selectors';
 import ccxt from 'ccxt';
+import {selectActiveExchange} from '../exchange/selectors';
 
-const exchangeAPIKey = {
-  password: '123456789',
-  apiKey: 'bg_6edd4e171feec888b6521324f053d63b',
-  secret: '3f49a8331b6ed50fbaf7561286e543cc31b197f4b15e2629e4d25670da5c064d',
-  options: {
-    market: 'swap',
-    defaultType: 'swap',
-  },
+const defaultOptions = {
+  market: 'swap',
+  defaultType: 'swap',
+};
+
+export const useActiveExchange = () => {
+  const activeExchange = useSelector(selectActiveExchange);
+
+  return {
+    exchangeKey: activeExchange?.exchangeKey?.toLowerCase() || 'bitget',
+    password: activeExchange?.password,
+    apiKey: activeExchange?.apiKey,
+    secret: activeExchange?.apiSecretKey,
+    options: defaultOptions,
+  };
 };
 
 export const useCCXT = () => {
   const dispatch = useDispatch();
-
+  const activeExchange = useActiveExchange();
   // Selectors
   const exchanges = useSelector(selectExchanges);
   const selectedExchange = useSelector(selectSelectedExchange);
@@ -97,8 +107,8 @@ export const useCCXT = () => {
     }) => {
       dispatch(
         fetchBalance({
-          exchangeKey: 'bitget',
-          ...exchangeAPIKey,
+          ...activeExchange,
+          exchangeKey: activeExchange?.exchangeKey,
         }) as any,
       );
     },
@@ -221,6 +231,7 @@ export const useCCXTTickers = () => {
 // Balance Hook
 export const useCCXTBalance = () => {
   const dispatch = useDispatch();
+  const activeExchange = useActiveExchange();
 
   const balance = useSelector(selectBalanceByExchange);
   const balanceStats = useSelector(selectBalanceStats);
@@ -231,8 +242,8 @@ export const useCCXTBalance = () => {
   const loadBalance = useCallback(() => {
     dispatch(
       fetchBalance({
-        exchangeKey: 'bitget',
-        ...exchangeAPIKey,
+        exchangeKey: activeExchange?.exchangeKey,
+        ...activeExchange,
       }) as any,
     );
   }, [dispatch]);
@@ -313,6 +324,7 @@ export const useCCXTSearch = () => {
 // Positions Hook
 export const useCCXTPositions = () => {
   const dispatch = useDispatch();
+  const activeExchange = useActiveExchange();
 
   const positions = useSelector(selectPositionsByExchange);
   const loading = useSelector(selectPositionsLoading);
@@ -322,8 +334,8 @@ export const useCCXTPositions = () => {
   const loadPositions = useCallback(() => {
     dispatch(
       fetchPositions({
-        exchangeKey: 'bitget',
-        ...exchangeAPIKey,
+        exchangeKey: activeExchange?.exchangeKey,
+        ...activeExchange,
       }) as any,
     );
   }, [dispatch]);
@@ -345,6 +357,7 @@ export const useCCXTPositions = () => {
 // Orders Hook
 export const useCCXTOrders = () => {
   const dispatch = useDispatch();
+  const activeExchange = useActiveExchange();
 
   const orders = useSelector(selectOrdersByExchange);
   const loading = useSelector(selectOrdersLoading);
@@ -355,9 +368,9 @@ export const useCCXTOrders = () => {
     (symbol?: string) => {
       dispatch(
         fetchOrders({
-          exchangeKey: 'bitget',
+          exchangeKey: activeExchange?.exchangeKey,
           symbol,
-          ...exchangeAPIKey,
+          ...activeExchange,
         }) as any,
       );
     },
@@ -381,6 +394,7 @@ export const useCCXTOrders = () => {
 // Currency Detail Hook
 export const useCCXTCurrencyDetail = () => {
   const dispatch = useDispatch();
+  const activeExchange = useActiveExchange();
 
   const currencyDetail = useSelector(selectCurrencyDetailByExchange);
   const loading = useSelector(selectCurrencyDetailLoading);
@@ -391,7 +405,8 @@ export const useCCXTCurrencyDetail = () => {
     (symbol?: string) => {
       dispatch(
         fetchCurrencyDetail({
-          exchangeKey: 'bitget',
+          options: defaultOptions,
+          exchangeKey: activeExchange?.exchangeKey,
           symbol,
         }) as any,
       );
@@ -429,5 +444,56 @@ export const useCCXTAutoRefresh = (interval: number = 30000) => {
 
   return {
     refreshData,
+  };
+};
+
+// Order Submission Hook
+export const useCCXTOrderSubmission = () => {
+  const dispatch = useDispatch();
+  const activeExchange = useActiveExchange();
+
+  const orderSubmissionLoading = useSelector(
+    (state: RootState) => state.ccxt.orderSubmissionLoading,
+  );
+  const orderSubmissionError = useSelector(
+    (state: RootState) => state.ccxt.orderSubmissionError,
+  );
+  const lastOrderSubmission = useSelector(
+    (state: RootState) => state.ccxt.lastOrderSubmission,
+  );
+
+  const submitOrderAction = useCallback(
+    (orderParams: {
+      symbol: string;
+      type: 'market' | 'limit';
+      side: 'buy' | 'sell' | 'long' | 'short';
+      amount: number;
+      price?: number;
+      takeProfitPrice?: number;
+      stopLossPrice?: number;
+      marginMode?: 'cross' | 'isolated';
+      leverage?: number;
+    }) => {
+      dispatch(
+        submitOrder({
+          exchangeKey: activeExchange?.exchangeKey,
+          ...activeExchange,
+          ...orderParams,
+        }) as any,
+      );
+    },
+    [dispatch, activeExchange],
+  );
+
+  const clearOrderSubmissionData = useCallback(() => {
+    dispatch(clearOrderSubmission());
+  }, [dispatch]);
+
+  return {
+    orderSubmissionLoading,
+    orderSubmissionError,
+    lastOrderSubmission,
+    submitOrder: submitOrderAction,
+    clearOrderSubmission: clearOrderSubmissionData,
   };
 };

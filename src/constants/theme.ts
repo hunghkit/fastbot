@@ -11,13 +11,15 @@ export const COLORS = {
   //text
   inputPlaceHolder: 'rgba(71, 91, 82, 1)',
   textDescription: 'rgba(204, 204, 204, 1)',
-  textGreen: 'rgba(118, 217, 2, 1)',
+  textGreen: 'rgba(5, 118, 70, 1)',
   textYellow: 'rgba(229, 180, 9, 1)',
   text: 'rgba(255, 255, 255, 1)',
 
   //warning
   warning: 'rgba(235, 45, 75, 1)',
-  success: 'rgba(118, 217, 2, 1)',
+  success: 'rgba(5, 118, 70, 1)',
+  deactivated: 'rgba(71, 91, 82, 1)',
+  activated: 'rgba(5, 118, 70, 1)',
 };
 
 const appTheme = {COLORS};

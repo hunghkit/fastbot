@@ -6,6 +6,8 @@ import {
   ActivityIndicator,
   TouchableWithoutFeedback,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import React, {useEffect} from 'react';
 import {useDispatch} from 'react-redux';
@@ -102,51 +104,55 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
           marginHorizontal: 15 * scaleH,
           flexGrow: 1,
         }}>
-        <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
-          <View style={{flex: 1, justifyContent: 'center'}}>
-            <Text
-              color={'white'}
-              font="bold"
-              size={24}
-              marginTop={20 * scaleH}
-              marginBottom={20 * scaleH}
-              center>
-              {t('login')}
-            </Text>
-            <TextInputComponent
-              label={t('email-address')}
-              placeholder={t('input-email')}
-              name="email"
-              errors={errors}
-              control={control}
-              marginTop={20 * scaleH}
-              watch={watch('email')}
-              setValue={setValue}
-              trigger={trigger}
-              oldEmail
-            />
-            <TextInputComponent
-              secureTextEntry
-              label={t('password')}
-              placeholder={t('input-password')}
-              name="password"
-              errors={errors}
-              control={control}
-              marginTop={errors.email ? 4 * scaleH : 24 * scaleH}
-            />
-            <TouchableOpacity
-              style={styles.button}
-              onPress={handleSubmit(onSubmit)}>
-              {isLoading ? (
-                <ActivityIndicator />
-              ) : (
-                <Text color={'black'} center>
-                  {t('login')}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </TouchableWithoutFeedback>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
+          <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
+            <View style={{flex: 1, justifyContent: 'center'}}>
+              <Text
+                color={'white'}
+                font="bold"
+                size={24}
+                marginTop={20 * scaleH}
+                marginBottom={20 * scaleH}
+                center>
+                {t('login')}
+              </Text>
+              <TextInputComponent
+                label={t('email-address')}
+                placeholder={t('input-email')}
+                name="email"
+                errors={errors}
+                control={control}
+                marginTop={20 * scaleH}
+                watch={watch('email')}
+                setValue={setValue}
+                trigger={trigger}
+                oldEmail
+              />
+              <TextInputComponent
+                secureTextEntry
+                label={t('password')}
+                placeholder={t('input-password')}
+                name="password"
+                errors={errors}
+                control={control}
+                marginTop={errors.email ? 4 * scaleH : 24 * scaleH}
+              />
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handleSubmit(onSubmit)}>
+                {isLoading ? (
+                  <ActivityIndicator />
+                ) : (
+                  <Text color={'black'} center>
+                    {t('login')}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </ImageBackground>
   );

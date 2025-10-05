@@ -9,6 +9,7 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import React, {useEffect} from 'react';
 import {RootStackScreenProps} from '../../../@types/navigation';
@@ -59,56 +60,64 @@ const SendEmailScreen = ({navigation}: RootStackScreenProps<'SendEmail'>) => {
           marginHorizontal: 15 * scaleH,
           flexGrow: 1,
         }}>
-        <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
-          <View style={{flexGrow: 1}}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginTop: Platform.OS == 'ios' ? 30 * scaleH : 85 * scaleH,
-                gap: 15 * scaleH,
-              }}>
-              <TouchableOpacity onPress={() => navigation.goBack()}>
-                <ArrowLeft />
-              </TouchableOpacity>
-              <Text color={'white'} size={20}>
-                {t('login')}
-              </Text>
-            </View>
-            <Text color={'white'} font="bold" size={24} marginTop={20 * scaleH}>
-              {t('forgot-password')}
-            </Text>
-            <Text
-              color={COLORS.textDescription}
-              size={16}
-              marginVertical={20 * scaleH}>
-              {t('forget-password-info')}
-            </Text>
-            <TextInputComponent
-              control={control}
-              errors={errors}
-              label={t('email-address')}
-              marginTop={10 * scaleH}
-              name="email"
-              placeholder={t('input-email')}
-              watch={watch('email')}
-              setValue={setValue}
-              trigger={trigger}
-              oldEmail={true}
-            />
-            <TouchableOpacity
-              style={[styles.button, errors.email && {marginTop: 6 * scaleH}]}
-              onPress={handleSubmit(onSubmit)}>
-              {isLoading ? (
-                <ActivityIndicator />
-              ) : (
-                <Text color={'black'} center>
-                  {t('send')}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{flex: 1}}>
+          <TouchableWithoutFeedback onPress={() => Keyboard.dismiss()}>
+            <View style={{flexGrow: 1}}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginTop: Platform.OS == 'ios' ? 30 * scaleH : 85 * scaleH,
+                  gap: 15 * scaleH,
+                }}>
+                <TouchableOpacity onPress={() => navigation.goBack()}>
+                  <ArrowLeft />
+                </TouchableOpacity>
+                <Text color={'white'} size={20}>
+                  {t('login')}
                 </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </TouchableWithoutFeedback>
+              </View>
+              <Text
+                color={'white'}
+                font="bold"
+                size={24}
+                marginTop={20 * scaleH}>
+                {t('forgot-password')}
+              </Text>
+              <Text
+                color={COLORS.textDescription}
+                size={16}
+                marginVertical={20 * scaleH}>
+                {t('forget-password-info')}
+              </Text>
+              <TextInputComponent
+                control={control}
+                errors={errors}
+                label={t('email-address')}
+                marginTop={10 * scaleH}
+                name="email"
+                placeholder={t('input-email')}
+                watch={watch('email')}
+                setValue={setValue}
+                trigger={trigger}
+                oldEmail={true}
+              />
+              <TouchableOpacity
+                style={[styles.button, errors.email && {marginTop: 6 * scaleH}]}
+                onPress={handleSubmit(onSubmit)}>
+                {isLoading ? (
+                  <ActivityIndicator />
+                ) : (
+                  <Text color={'black'} center>
+                    {t('send')}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </ImageBackground>
   );

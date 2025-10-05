@@ -153,6 +153,11 @@ export interface CCXTState {
   currencyDetailLoading: boolean;
   currencyDetailError: string | null;
 
+  // Order Submission
+  orderSubmissionLoading: boolean;
+  orderSubmissionError: string | null;
+  lastOrderSubmission: any | null;
+
   // General
   loading: boolean;
   error: string | null;
@@ -179,6 +184,9 @@ const initialState: CCXTState = {
   currencyDetail: {},
   currencyDetailLoading: false,
   currencyDetailError: null,
+  orderSubmissionLoading: false,
+  orderSubmissionError: null,
+  lastOrderSubmission: null,
   loading: false,
   error: null,
 };
@@ -269,7 +277,7 @@ export const fetchTickers = createAsyncThunk(
   'ccxt/fetchTickers',
   async (exchangeId: string) => {
     try {
-      const ExchangeClass = (ccxt as any)[exchangeId];
+      const ExchangeClass = (ccxt as any)[exchangeId || 'bitget'];
       if (!ExchangeClass) {
         throw new Error(`Exchange ${exchangeId} not found`);
       }
@@ -277,9 +285,10 @@ export const fetchTickers = createAsyncThunk(
       const exchange = new ExchangeClass();
       const tickersData = await exchange.fetchTickers();
 
-      const tickers: Ticker[] = Object.entries(tickersData).map(
-        ([symbol, ticker]: [string, any]) => ({
-          symbol,
+      const tickers: Ticker[] = Object.entries(tickersData)
+        .filter(([symbol, ticker]: [string, any]) => symbol.includes('USDT'))
+        .map(([symbol, ticker]: [string, any]) => ({
+          symbol: ticker?.info?.symbol,
           last: ticker.last || 0,
           percentage: ticker.percentage || 0,
           quoteVolume: ticker.quoteVolume || 0,
@@ -289,8 +298,7 @@ export const fetchTickers = createAsyncThunk(
           bid: ticker.bid || 0,
           ask: ticker.ask || 0,
           timestamp: ticker.timestamp || Date.now(),
-        }),
-      );
+        }));
 
       return {exchangeId, tickers};
     } catch (error: any) {
@@ -454,8 +462,6 @@ export const fetchOrders = createAsyncThunk(
         },
       );
 
-      console.log('ordersData', JSON.stringify(ordersData[0], null, 2));
-
       const orders: Order[] = ordersData.map((order: any) => ({
         id: order.id,
         symbol: order.info?.symbol,
@@ -547,6 +553,108 @@ export const fetchCurrencyDetail = createAsyncThunk(
   },
 );
 
+export const submitOrder = createAsyncThunk(
+  'ccxt/submitOrder',
+  async ({
+    exchangeKey,
+    apiKey,
+    secret,
+    password,
+    symbol,
+    type,
+    side,
+    amount: quote,
+    price,
+    takeProfitPrice,
+    stopLossPrice,
+    marginMode = 'cross',
+    leverage = 1,
+    ...extractParams
+  }: {
+    exchangeKey: keyof typeof ccxt;
+    apiKey?: string;
+    secret?: string;
+    password?: string;
+    symbol: string;
+    type: 'market' | 'limit';
+    side: 'buy' | 'sell' | 'long' | 'short';
+    amount: number;
+    price?: number;
+    takeProfitPrice?: number;
+    stopLossPrice?: number;
+    marginMode?: 'cross' | 'isolated';
+    leverage?: number;
+  }) => {
+    try {
+      const ExchangeClass = ccxt[exchangeKey] as any;
+
+      if (!ExchangeClass) {
+        throw new Error(`Exchange ${exchangeKey} not found`);
+      }
+
+      const exchange = new ExchangeClass({
+        apiKey: apiKey || '',
+        secret: secret || '',
+        password: password || '',
+        options: (extractParams as any).options,
+      });
+
+      // Submit main order
+      let orderParams = {
+        tradeSide: 'open',
+        timeInForce: 'GTC',
+        ...(takeProfitPrice && {
+          takeProfit: {
+            triggerPrice: takeProfitPrice,
+            price: takeProfitPrice,
+            type: 'limit',
+            orderType: 'limit',
+          },
+        }),
+        ...(stopLossPrice && {
+          stopLoss: {
+            triggerPrice: stopLossPrice,
+            price: stopLossPrice,
+            type: 'limit',
+            orderType: 'limit',
+          },
+        }),
+      };
+
+      const quoteWithLeverage = quote ? quote * (leverage || 10) : 0;
+      const amount = quoteWithLeverage / (price || 1);
+
+      console.log(
+        symbol,
+        leverage,
+        type || 'market',
+        ['long', 'buy'].includes(side) ? 'buy' : 'sell',
+        amount,
+        type === 'market' ? undefined : price,
+        orderParams,
+      );
+
+      const order = await exchange.createOrder(
+        symbol,
+        type || 'market',
+        ['long', 'buy'].includes(side) ? 'buy' : 'sell',
+        amount,
+        type === 'market' ? undefined : price,
+        orderParams,
+      );
+
+      return {
+        order,
+        exchangeKey,
+      };
+    } catch (error: any) {
+      throw new Error(
+        `Failed to submit order for ${exchangeKey}: ${error.message}`,
+      );
+    }
+  },
+);
+
 // Slice
 const ccxtSlice = createSlice({
   name: 'ccxt',
@@ -587,6 +695,10 @@ const ccxtSlice = createSlice({
     clearCurrencyDetail: state => {
       state.currencyDetail = {};
       state.currencyDetailError = null;
+    },
+    clearOrderSubmission: state => {
+      state.orderSubmissionError = null;
+      state.lastOrderSubmission = null;
     },
   },
   extraReducers: builder => {
@@ -699,6 +811,22 @@ const ccxtSlice = createSlice({
         state.currencyDetailError =
           action.error.message || 'Failed to fetch currency detail';
       });
+
+    // Submit Order
+    builder
+      .addCase(submitOrder.pending, state => {
+        state.orderSubmissionLoading = true;
+        state.orderSubmissionError = null;
+      })
+      .addCase(submitOrder.fulfilled, (state, action) => {
+        state.orderSubmissionLoading = false;
+        state.lastOrderSubmission = action.payload;
+      })
+      .addCase(submitOrder.rejected, (state, action) => {
+        state.orderSubmissionLoading = false;
+        state.orderSubmissionError =
+          action.error.message || 'Failed to submit order';
+      });
   },
 });
 
@@ -711,6 +839,7 @@ export const {
   clearPositions,
   clearOrders,
   clearCurrencyDetail,
+  clearOrderSubmission,
 } = ccxtSlice.actions;
 
 export default ccxtSlice.reducer;

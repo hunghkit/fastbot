@@ -25,7 +25,6 @@ import {useExchangeConnection} from '../../hooks/useExchangeConnection';
 import ArrowLeft from '../svg/ArrowLeft';
 import Close from '../svg/Close';
 import BottomSheetInput from '../Input/BottomSheetInput';
-import {useNavigation} from '@react-navigation/native';
 
 interface ModalItems {
   showConnect: boolean;
@@ -50,7 +49,7 @@ const ModalConnect = memo((props: ModalItems) => {
   const [keyboardShow, setKeyBoardShow] = useState<boolean>(false);
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const dispatch = useDispatch();
-  const {connectExchange, isValidating} = useExchangeConnection();
+  const {connectExchange} = useExchangeConnection();
   const translateXInput = useSharedValue(1000);
   const translateX = useSharedValue(0);
   const snapPoints = React.useMemo(() => [890 * scaleH], []);
@@ -156,6 +155,10 @@ const ModalConnect = memo((props: ModalItems) => {
     translateXInput.value = withTiming(1000, {duration: 500});
     translateX.value = withTiming(0, {duration: 500});
   };
+
+  console.log({
+    isConnecting,
+  });
 
   return (
     <BottomSheet
@@ -360,15 +363,13 @@ const ModalConnect = memo((props: ModalItems) => {
                     styles.button,
                     {
                       marginTop: errors.apiSecret ? 5 * scaleH : 24 * scaleH,
-                      opacity: isConnecting || isValidating ? 0.7 : 1,
+                      opacity: isConnecting ? 0.7 : 1,
                     },
                   ]}
                   onPress={handleSubmit(onSubmit)}
-                  disabled={isConnecting || isValidating}>
+                  disabled={isConnecting}>
                   <Text color={'black'} center>
-                    {isConnecting || isValidating
-                      ? 'Đang kết nối...'
-                      : 'Kết nối sàn giao dịch'}
+                    {isConnecting ? 'Đang kết nối...' : 'Kết nối sàn giao dịch'}
                   </Text>
                 </TouchableOpacity>
               </Animated.ScrollView>

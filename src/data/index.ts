@@ -2,9 +2,9 @@ import {images} from '../constants';
 
 export const loginArr = [
   {name: 'Bitget', image: images.bitget_logo, enable: true},
-  {name: 'Bing X', image: images.bingx_logo, enable: true},
-  {name: 'Binance', image: images.binance_logo, enable: true},
-  {name: 'Bybit', image: images.bybit_logo, enable: true},
+  {name: 'Bing X', image: images.bingx_logo, enable: false},
+  {name: 'Binance', image: images.binance_logo, enable: false},
+  {name: 'Bybit', image: images.bybit_logo, enable: false},
   {name: 'Bittrex', image: images.bittrex_logo, enable: false},
   {name: 'Huobi', image: images.huobi_logo, enable: false},
   {name: 'Kucoin', image: images.kucoin_logo, enable: false},

@@ -126,6 +126,7 @@ const TradingScreen: React.FC = () => {
 
       {/* Content */}
       <ScrollView
+        style={{flex: 1, paddingHorizontal: 16 * scaleH}}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

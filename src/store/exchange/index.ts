@@ -1,34 +1,43 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
 import ccxt from 'ccxt';
 
-export type ApiKey = {
-  apiKey?: string;
-  apiSecretKey?: string;
-  exchangeKey?: string;
-  password?: string;
-  exchangeName?: string;
-  isActive?: boolean;
-  connectedAt?: string;
+export type ExchangeConnection = {
+  id: string;
+  exchangeKey: string;
+  exchangeName: string;
+  apiKey: string;
+  apiSecretKey: string;
+  password: string;
+  isActive: boolean;
+  connectedAt: string;
+  lastValidation?: any;
+  isValidating?: boolean;
+  validationError?: string | null;
 };
 
-type Payload = {
-  payload: Partial<ApiKey>;
+export type ExchangeState = {
+  exchanges: ExchangeConnection[];
+  selectedExchangeId: string | null;
+  isValidating: boolean;
+  validationError: string | null;
+};
+
+type AddExchangePayload = {
+  exchangeKey: string;
+  apiKey: string;
+  apiSecretKey: string;
+  password: string;
+};
+
+type UpdateExchangePayload = {
+  id: string;
+  updates: Partial<ExchangeConnection>;
 };
 
 // Async thunk để validate exchange credentials với CCXT
 export const validateExchangeCredentials = createAsyncThunk(
   'exchange/validateCredentials',
-  async ({
-    exchangeKey,
-    apiKey,
-    apiSecretKey,
-    password,
-  }: {
-    exchangeKey: string;
-    apiKey: string;
-    apiSecretKey: string;
-    password: string;
-  }) => {
+  async ({exchangeKey, apiKey, apiSecretKey, password}: AddExchangePayload) => {
     try {
       // Map exchange names to CCXT exchange keys
       const exchangeMap: {[key: string]: string} = {
@@ -66,12 +75,21 @@ export const validateExchangeCredentials = createAsyncThunk(
       await exchange.fetchBalance();
       accountInfo = {status: 'connected', message: 'Kết nối thành công'};
 
+      // Generate unique ID for this exchange connection
+      const exchangeId = `${exchangeKey.toLowerCase()}_${Date.now()}`;
+
       return {
+        id: exchangeId,
         exchangeKey,
         ccxtExchangeKey,
         isValid: true,
         accountInfo,
         message: 'Kết nối thành công',
+        credentials: {
+          apiKey,
+          apiSecretKey,
+          password,
+        },
       };
     } catch (error: any) {
       console.error('Exchange validation error:', error);
@@ -83,40 +101,58 @@ export const validateExchangeCredentials = createAsyncThunk(
 const slice = createSlice({
   name: 'exchange',
   initialState: {
-    apiKey: '',
-    apiSecretKey: '',
-    exchangeKey: '',
-    password: '',
-    exchangeName: '',
-    isActive: false,
-    connectedAt: '',
+    exchanges: [] as ExchangeConnection[],
+    selectedExchangeId: null as string | null,
     isValidating: false,
-    validationError: null,
-    lastValidation: null,
-  } as ApiKey & {
-    isValidating: boolean;
-    validationError: string | null;
-    lastValidation: any;
-  },
+    validationError: null as string | null,
+  } as ExchangeState,
   reducers: {
-    storeDataAuth: (state, {payload}: Payload) => {
-      state.apiKey = payload.apiKey || state.apiKey;
-      state.apiSecretKey = payload.apiSecretKey || state.apiSecretKey;
-      state.exchangeKey = payload.exchangeKey || state.exchangeKey;
-      state.password = payload.password || state.password;
-      state.exchangeName = payload.exchangeName || state.exchangeName;
-      state.isActive =
-        payload.isActive !== undefined ? payload.isActive : state.isActive;
-      state.connectedAt = payload.connectedAt || state.connectedAt;
+    addExchange: (state, {payload}: {payload: ExchangeConnection}) => {
+      // Check if exchange with same name already exists
+      const existingIndex = state.exchanges.findIndex(
+        ex => ex.exchangeName === payload.exchangeName,
+      );
+
+      if (existingIndex >= 0) {
+        // Update existing exchange
+        state.exchanges[existingIndex] = payload;
+      } else {
+        // Add new exchange
+        state.exchanges.push(payload);
+      }
+
+      // Set as selected if it's the first one
+      if (!state.selectedExchangeId) {
+        state.selectedExchangeId = payload.id;
+      }
     },
-    disconnectExchange: state => {
-      state.isActive = false;
-      state.exchangeName = '';
-      state.connectedAt = '';
-      state.validationError = null;
-      state.lastValidation = null;
+    updateExchange: (state, {payload}: {payload: UpdateExchangePayload}) => {
+      const index = state.exchanges.findIndex(ex => ex.id === payload.id);
+      if (index >= 0) {
+        state.exchanges[index] = {
+          ...state.exchanges[index],
+          ...payload.updates,
+        };
+      }
+    },
+    removeExchange: (state, {payload}: {payload: string}) => {
+      state.exchanges = state.exchanges.filter(ex => ex.id !== payload);
+
+      // If removed exchange was selected, select another one
+      if (state.selectedExchangeId === payload) {
+        state.selectedExchangeId =
+          state.exchanges.length > 0 ? state.exchanges[0].id : null;
+      }
+    },
+    selectExchange: (state, {payload}: {payload: string}) => {
+      state.selectedExchangeId = payload;
     },
     clearValidationError: state => {
+      state.validationError = null;
+    },
+    clearAllExchanges: state => {
+      state.exchanges = [];
+      state.selectedExchangeId = null;
       state.validationError = null;
     },
   },
@@ -127,23 +163,55 @@ const slice = createSlice({
         state.validationError = null;
       })
       .addCase(validateExchangeCredentials.fulfilled, (state, action) => {
+        state.exchanges = state.exchanges || [];
         state.isValidating = false;
         state.validationError = null;
-        state.lastValidation = action.payload;
-        // Tự động set active nếu validation thành công
-        state.isActive = true;
-        state.exchangeName = action.payload.exchangeKey;
-        state.connectedAt = new Date().toISOString();
+
+        // Create new exchange connection
+        const newExchange: ExchangeConnection = {
+          id: action.payload.id,
+          exchangeKey: action.payload.exchangeKey,
+          exchangeName: action.payload.exchangeKey,
+          apiKey: action.payload.credentials.apiKey,
+          apiSecretKey: action.payload.credentials.apiSecretKey,
+          password: action.payload.credentials.password,
+          isActive: true,
+          connectedAt: new Date().toISOString(),
+          lastValidation: action.payload,
+          isValidating: false,
+          validationError: null,
+        };
+
+        // Add or update exchange
+        const existingIndex = state.exchanges?.findIndex(
+          ex => ex.exchangeName === newExchange.exchangeName,
+        );
+
+        if (existingIndex >= 0) {
+          state.exchanges[existingIndex] = newExchange;
+        } else {
+          state.exchanges.push(newExchange);
+        }
+
+        // Set as selected if it's the first one
+        if (!state.selectedExchangeId) {
+          state.selectedExchangeId = newExchange.id;
+        }
       })
       .addCase(validateExchangeCredentials.rejected, (state, action) => {
         state.isValidating = false;
         state.validationError = action.error.message || 'Validation failed';
-        state.isActive = false;
       });
   },
 });
 
-export const {storeDataAuth, disconnectExchange, clearValidationError} =
-  slice.actions;
+export const {
+  addExchange,
+  updateExchange,
+  removeExchange,
+  selectExchange,
+  clearValidationError,
+  clearAllExchanges,
+} = slice.actions;
 
 export default slice.reducer;

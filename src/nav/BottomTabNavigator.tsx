@@ -4,6 +4,7 @@ import {View} from 'react-native';
 import Text from '../components/Text/Text';
 import {COLORS} from '../constants/theme';
 import {scaleH} from '../utils/dimensions';
+import {Icon} from '../components/Icon';
 
 // Import screens
 import Home from '../nav/Home.tsx/Home';
@@ -19,28 +20,28 @@ const TabIcon: React.FC<{
   focused: boolean;
   label: string;
 }> = ({name, focused, label}) => {
-  const getIcon = () => {
+  const getIconName = (): any => {
     switch (name) {
       case 'Home':
-        return '🏠';
+        return 'home';
       case 'Market':
-        return '📈';
+        return 'trending-up';
       case 'Trading':
-        return '💼';
+        return 'bar-chart-3';
       case 'Settings':
-        return '⚙️';
+        return 'settings';
       default:
-        return '📱';
+        return 'home';
     }
   };
 
   return (
     <View style={{alignItems: 'center', justifyContent: 'center'}}>
-      <Text
-        size={20}
-        color={focused ? COLORS.buttonColor : COLORS.textDescription}>
-        {getIcon()}
-      </Text>
+      <Icon
+        name={getIconName()}
+        size={24}
+        color={focused ? COLORS.buttonColor : COLORS.textDescription}
+      />
     </View>
   );
 };

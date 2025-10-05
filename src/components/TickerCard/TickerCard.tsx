@@ -2,6 +2,12 @@ import React from 'react';
 import {View, Text, StyleSheet, TouchableOpacity} from 'react-native';
 import {TickerData} from '../../services/bitgetService';
 import {scaleH, scaleW} from '../../utils/dimensions';
+import {
+  formatPrice,
+  formatVolume,
+  formatPercentage,
+  formatSymbol,
+} from '../../utils/formatters';
 import CurrencyLogo from '../CurrencyLogo';
 
 const THEME = {
@@ -22,29 +28,6 @@ interface TickerCardProps {
 }
 
 export const TickerCard: React.FC<TickerCardProps> = ({ticker, onPress}) => {
-  const formatPrice = (price: number) => {
-    if (price >= 1) {
-      return price.toFixed(2);
-    } else if (price >= 0.01) {
-      return price.toFixed(4);
-    } else {
-      return price.toFixed(6);
-    }
-  };
-
-  const formatVolume = (volume: number) => {
-    if (volume >= 1000000) {
-      return `${(volume / 1000000).toFixed(1)}M`;
-    } else if (volume >= 1000) {
-      return `${(volume / 1000).toFixed(1)}K`;
-    }
-    return volume.toFixed(0);
-  };
-
-  const formatPercentage = (percentage: number) => {
-    return `${percentage >= 0 ? '+' : ''}${percentage.toFixed(2)}%`;
-  };
-
   const isPositive = ticker.percentage >= 0;
   const percentageColor = isPositive ? THEME.success : THEME.error;
 
@@ -56,9 +39,7 @@ export const TickerCard: React.FC<TickerCardProps> = ({ticker, onPress}) => {
       <View style={styles.header}>
         <View style={styles.symbolContainer}>
           <CurrencyLogo symbol={ticker.symbol} size={24} />
-          <Text style={styles.symbol}>
-            {ticker.symbol.replace('/USDT', '')}
-          </Text>
+          <Text style={styles.symbol}>{formatSymbol(ticker.symbol)}</Text>
         </View>
         <Text style={[styles.percentage, {color: percentageColor}]}>
           {formatPercentage(ticker.percentage)}

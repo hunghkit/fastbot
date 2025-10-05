@@ -25,7 +25,7 @@ const AllPositionsScreen: React.FC = () => {
   };
 
   return (
-    <LayoutContainer padding={0}>
+    <LayoutContainer noBottomSafeArea>
       <CommonHeader
         title="Tất cả Positions"
         showBackButton={true}

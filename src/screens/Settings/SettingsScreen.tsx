@@ -151,7 +151,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 onValueChange={setNotifications}
                 trackColor={{
                   false: COLORS.inputPlaceHolder,
-                  true: COLORS.buttonColor,
+                  true: COLORS.text,
                 }}
                 thumbColor={
                   notifications ? COLORS.textGreen : COLORS.textDescription
@@ -170,7 +170,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 onValueChange={setAutoRefresh}
                 trackColor={{
                   false: COLORS.inputPlaceHolder,
-                  true: COLORS.buttonColor,
+                  true: COLORS.text,
                 }}
                 thumbColor={
                   autoRefresh ? COLORS.textGreen : COLORS.textDescription
@@ -189,7 +189,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 onValueChange={setSoundEnabled}
                 trackColor={{
                   false: COLORS.inputPlaceHolder,
-                  true: COLORS.buttonColor,
+                  true: COLORS.text,
                 }}
                 thumbColor={
                   soundEnabled ? COLORS.textGreen : COLORS.textDescription
@@ -215,7 +215,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 onValueChange={setBiometricEnabled}
                 trackColor={{
                   false: COLORS.inputPlaceHolder,
-                  true: COLORS.buttonColor,
+                  true: COLORS.text,
                 }}
                 thumbColor={
                   biometricEnabled ? COLORS.textGreen : COLORS.textDescription
@@ -257,7 +257,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 onValueChange={setDarkMode}
                 trackColor={{
                   false: COLORS.inputPlaceHolder,
-                  true: COLORS.buttonColor,
+                  true: COLORS.text,
                 }}
                 thumbColor={
                   darkMode ? COLORS.textGreen : COLORS.textDescription

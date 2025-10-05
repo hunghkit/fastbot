@@ -121,66 +121,28 @@ const PositionsContainer: React.FC<PositionsProps> = ({refresh}) => {
             gap: 12 * scaleH,
           }}>
           <TouchableOpacity
+            onPress={() =>
+              navigation.navigate(
+                currentTab === 'orders'
+                  ? 'AllOrders'
+                  : ('AllPositions' as never),
+              )
+            }
+            style={{
+              paddingVertical: 6 * scaleH,
+              borderRadius: 4 * scaleH,
+            }}>
+            <Text font="medium" size={12} color="white">
+              Xem tất cả
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             onPress={() => {
               loadPositions();
               loadOrders();
             }}>
             <Reload loading={loading} />
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={currentTab === 'orders' ? handleCancelAll : handleCloseAll}
-            style={{
-              backgroundColor: COLORS.warning,
-              paddingHorizontal: 12 * scaleH,
-              paddingVertical: 6 * scaleH,
-              borderRadius: 4 * scaleH,
-            }}>
-            <Text font="medium" size={12} color="white">
-              {currentTab === 'orders' ? 'Cancel all' : 'Close all'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Filter and Actions */}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}>
-        <View style={{flexDirection: 'row', alignItems: 'center'}}>
-          {/* <TouchableOpacity
-            onPress={() => setShowCurrent(!showCurrent)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              marginRight: 16 * scaleH,
-            }}>
-            <View
-              style={{
-                width: 16 * scaleH,
-                height: 16 * scaleH,
-                borderRadius: 3 * scaleH,
-                borderWidth: 1,
-                borderColor: COLORS.inputPlaceHolder,
-                backgroundColor: showCurrent
-                  ? COLORS.buttonColor
-                  : 'transparent',
-                marginRight: 8 * scaleH,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              {showCurrent && (
-                <Text color="white" size={10} font="bold">
-                  ✓
-                </Text>
-              )}
-            </View>
-            <Text font="medium" size={14} color={COLORS.textDescription}>
-              Show current
-            </Text>
-          </TouchableOpacity> */}
         </View>
       </View>
 
@@ -188,52 +150,22 @@ const PositionsContainer: React.FC<PositionsProps> = ({refresh}) => {
       {currentTab === 'positions' ? (
         <View>
           <PositionsList
-            positions={positions.slice(0, 2)}
+            positions={positions.slice(0, 1)}
             loading={loading}
             error={error}
             onRefresh={loadPositions}
             onCloseAll={handleCloseAll}
           />
-          {positions.length > 2 && (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('AllPositions' as never)}
-              style={{
-                backgroundColor: COLORS.buttonColor,
-                paddingVertical: 12 * scaleH,
-                paddingHorizontal: 16 * scaleH,
-                borderRadius: 8 * scaleH,
-                alignItems: 'center',
-              }}>
-              <Text font="medium" size={14} color="white">
-                Xem tất cả ({positions.length} positions)
-              </Text>
-            </TouchableOpacity>
-          )}
         </View>
       ) : currentTab === 'orders' ? (
         <View>
           <OrdersList
-            orders={orders.slice(0, 2)}
+            orders={orders.slice(0, 1)}
             loading={ordersLoading}
             error={ordersError}
             onRefresh={loadOrders}
             onCancelAll={handleCancelAll}
           />
-          {orders.length > 2 && (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('AllOrders' as never)}
-              style={{
-                backgroundColor: COLORS.buttonColor,
-                paddingVertical: 12 * scaleH,
-                paddingHorizontal: 16 * scaleH,
-                borderRadius: 8 * scaleH,
-                alignItems: 'center',
-              }}>
-              <Text font="medium" size={14} color="white">
-                Xem tất cả ({orders.length} orders)
-              </Text>
-            </TouchableOpacity>
-          )}
         </View>
       ) : (
         <View style={{alignItems: 'center', marginTop: 50 * scaleH}}>

@@ -8,6 +8,7 @@ import TopContainer from './components/TopContainer';
 import CurrencyDetail from './components/CurrencyDetail';
 import PositionsContainer from './components/PositionsContainer';
 import {scaleH} from '../../utils/dimensions';
+import StockContainer from './components/StockContainer';
 
 const DashboardScreen = ({navigation}: any) => {
   const [showConnect, setShowConnect] = useState<boolean>(false);
@@ -45,6 +46,7 @@ const DashboardScreen = ({navigation}: any) => {
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
           <CurrencyDetail refresh={referesh} />
           <PositionsContainer refresh={referesh} />
+          <StockContainer referesh={referesh} />
         </ScrollView>
       </LayoutContainer>
       <ModalConnect

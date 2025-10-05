@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState, useCallback} from 'react';
 import {
   View,
   Text,
@@ -8,21 +8,34 @@ import {
   Switch,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
-import Slider from 'react-native-slider';
-import Svg, {Defs, LinearGradient, Stop, Rect} from 'react-native-svg';
 
 import {COLORS} from '../../constants/theme';
 
-import ArrowLeft from '../../components/svg/ArrowLeft';
 import {scaleH, scaleW} from '../../utils/dimensions';
 import {ChipInput} from '../../components/SettingsComponents/ChipInput';
 import {StepperInput} from '../../components/SettingsComponents/StepperInput';
 import {PairsList} from '../../components/SettingsComponents/PairsList';
 import {TakeProfitCard} from '../../components/SettingsComponents/TakeProfitCard';
+import {
+  SliderControl,
+  NumericInput,
+  RadioButton,
+} from '../../components/SettingsComponents';
 import {RootStackScreenProps} from '../../../@types/navigation';
 import {SettingItem} from './components/SettingItem';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
+import {Icon} from '../../components/Icon';
+import {
+  useRiskManagement,
+  useOrderSettings,
+  useStrategySettings,
+  useTradingPairs,
+  useAlertsSettings,
+  useBotSettingsUI,
+} from '../../store/botSettings/hooks';
 
 interface AccordionSectionProps {
   title: string;
@@ -53,90 +66,6 @@ const AccordionSection: React.FC<AccordionSectionProps> = ({
       </TouchableOpacity>
 
       {isExpanded && <View style={styles.accordionContent}>{children}</View>}
-    </View>
-  );
-};
-
-interface SliderControlProps {
-  value: number;
-  onValueChange: (value: number) => void;
-  minimumValue: number;
-  maximumValue: number;
-  step?: number;
-  suffix?: string;
-}
-
-const SliderControl: React.FC<SliderControlProps> = ({
-  value,
-  onValueChange,
-  minimumValue,
-  maximumValue,
-  step = 1,
-  suffix = '',
-}) => {
-  return (
-    <View style={styles.sliderContainer}>
-      <Slider
-        style={styles.slider}
-        value={value}
-        onValueChange={onValueChange}
-        minimumValue={minimumValue}
-        maximumValue={maximumValue}
-        step={step}
-        minimumTrackTintColor={COLORS.buttonColor}
-        maximumTrackTintColor={COLORS.inputPlaceHolder}
-        thumbStyle={{
-          backgroundColor: COLORS.textYellow,
-          width: 20,
-          height: 20,
-          shadowColor: COLORS.textYellow,
-          shadowOffset: {
-            width: 0,
-            height: 2,
-          },
-          shadowOpacity: 0.3,
-          shadowRadius: 3,
-          elevation: 4,
-        }}
-        trackStyle={{
-          height: 10,
-        }}
-      />
-      <Text style={styles.sliderValue}>
-        {Math.round(value * 100) / 100}
-        {suffix}
-      </Text>
-    </View>
-  );
-};
-
-interface NumericInputProps {
-  value: number;
-  onValueChange: (value: number) => void;
-  placeholder?: string;
-  suffix?: string;
-}
-
-const NumericInput: React.FC<NumericInputProps> = ({
-  value,
-  onValueChange,
-  placeholder,
-  suffix = '',
-}) => {
-  return (
-    <View style={styles.numericInputContainer}>
-      <TextInput
-        style={styles.numericInput}
-        value={value.toString()}
-        onChangeText={text => {
-          const numValue = parseFloat(text) || 0;
-          onValueChange(numValue);
-        }}
-        placeholder={placeholder}
-        placeholderTextColor={COLORS.inputPlaceHolder}
-        keyboardType="numeric"
-      />
-      {suffix && <Text style={styles.inputSuffix}>{suffix}</Text>}
     </View>
   );
 };
@@ -183,79 +112,20 @@ const Dropdown: React.FC<DropdownProps> = ({value, options, onValueChange}) => {
 const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   navigation,
 }) => {
-  // State for tab navigation
-  const [activeTab, setActiveTab] = useState('risk');
+  // Redux hooks
+  const riskManagement = useRiskManagement();
+  const orderSettings = useOrderSettings();
+  const strategySettings = useStrategySettings();
+  const tradingPairs = useTradingPairs();
+  const ui = useBotSettingsUI();
 
-  // State for accordion sections
-  const [expandedSections, setExpandedSections] = useState({
-    risk: true,
-    order: false,
-    strategy: false,
-    pairs: false,
-    alerts: false,
-  });
-
-  // State for Risk Management
-  const [riskRewardRatio, setRiskRewardRatio] = useState(2.0);
-  const [riskPerTrade, setRiskPerTrade] = useState(2);
-  const [maxDrawdown, setMaxDrawdown] = useState(15);
-  const [maxOrdersPerDay, setMaxOrdersPerDay] = useState(10);
-  const [trailingStop, setTrailingStop] = useState(false);
-  const [trailingStepPercent, setTrailingStepPercent] = useState(0.5);
-  const [breakEven, setBreakEven] = useState(false);
-  const [breakEvenTriggerRR, setBreakEvenTriggerRR] = useState(1.5);
-
-  // State for Order Settings
-  const [volumeMode, setVolumeMode] = useState('% Balance');
-  const [fixedVolume, setFixedVolume] = useState(100);
-  const [percentAllocation, setPercentAllocation] = useState(5);
-  const [leverage, setLeverage] = useState(10);
-  const [orderType, setOrderType] = useState('Market');
-  const [takeProfitLevels, setTakeProfitLevels] = useState([
-    {id: '1', percent: 25, ratio: 1.5},
-    {id: '2', percent: 50, ratio: 2.0},
-  ]);
-
-  // State for Strategy
-  const [mainTimeframe, setMainTimeframe] = useState('1h');
-  const [emaSettings, setEmaSettings] = useState([34, 89, 200]);
-  const [rsiPeriod, setRsiPeriod] = useState(14);
-  const [rsiOverbought, setRsiOverbought] = useState(70);
-  const [rsiOversold, setRsiOversold] = useState(30);
-  const [adxPeriod, setAdxPeriod] = useState(14);
-  const [adxThreshold, setAdxThreshold] = useState(25);
-  const [volumeBreakout, setVolumeBreakout] = useState(true);
-  const [avoidSideway, setAvoidSideway] = useState(true);
-  const [multiTimeframe, setMultiTimeframe] = useState(false);
-  const [tradingMode, setTradingMode] = useState('Swing');
-
-  // State for Trading Pairs
-  const [whitelist, setWhitelist] = useState(['BTCUSDT', 'ETHUSDT', 'ADAUSDT']);
-  const [blacklist, setBlacklist] = useState(['DOGEUSDT']);
-  const [maxConcurrentPositions, setMaxConcurrentPositions] = useState(5);
-
-  // State for Alerts & Monitoring
-  const [telegramAlerts, setTelegramAlerts] = useState(false);
-  const [botToken, setBotToken] = useState('');
-  const [chatId, setChatId] = useState('');
-  const [discordAlerts, setDiscordAlerts] = useState(false);
-  const [discordWebhook, setDiscordWebhook] = useState('');
-  const [saveTrades, setSaveTrades] = useState(true);
-  const [saveBacktest, setSaveBacktest] = useState(true);
-
-  const toggleSection = (section: keyof typeof expandedSections) => {
-    setExpandedSections(prev => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
-  };
+  const {activeTab, expandedSections, setActiveTab, toggleSection} = ui;
 
   const tabs = [
-    {id: 'risk', icon: '🛡️', label: 'Risk'},
-    {id: 'order', icon: '💰', label: 'Order'},
-    {id: 'strategy', icon: '📈', label: 'Strategy'},
-    {id: 'pairs', icon: '💱', label: 'Pairs'},
-    {id: 'alerts', icon: '🔔', label: 'Alerts'},
+    {id: 'risk', icon: 'shield', label: 'Risk'},
+    {id: 'order', icon: 'dollar-sign', label: 'Order'},
+    {id: 'strategy', icon: 'trending-up', label: 'Strategy'},
+    {id: 'pairs', icon: 'coins', label: 'Pairs'},
   ];
 
   const renderTabNavigation = () => (
@@ -268,7 +138,11 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
             activeTab === tab.id && styles.tabButtonActive,
           ]}
           onPress={() => setActiveTab(tab.id)}>
-          <Text style={styles.tabIcon}>{tab.icon}</Text>
+          <Icon
+            name={tab.icon as any}
+            size={20}
+            color={activeTab === tab.id ? COLORS.text : COLORS.textDescription}
+          />
         </TouchableOpacity>
       ))}
     </View>
@@ -276,73 +150,57 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
   const renderRiskManagement = () => (
     <View style={styles.sectionContainer}>
-      <SettingItem label="Risk:Reward Ratio">
-        <NumericInput
-          value={riskRewardRatio}
-          onValueChange={setRiskRewardRatio}
-          placeholder="2.0"
-        />
-      </SettingItem>
-
       <SettingItem
         label="Risk per Trade"
-        description={`${riskPerTrade}% of balance`}>
+        description={`${riskManagement.riskPerTrade}% of balance`}
+        input>
         <SliderControl
-          value={riskPerTrade}
-          onValueChange={setRiskPerTrade}
-          minimumValue={0.1}
+          value={riskManagement.riskPerTrade}
+          onValueChange={riskManagement.setRiskPerTrade}
+          minimumValue={1}
           maximumValue={10}
-          step={0.1}
+          step={1}
           suffix="%"
         />
       </SettingItem>
 
       <SettingItem
         label="Max Drawdown"
-        description={`${maxDrawdown}% maximum loss`}>
+        description={`${riskManagement.maxDrawdown}% maximum loss`}
+        input>
         <SliderControl
-          value={maxDrawdown}
-          onValueChange={setMaxDrawdown}
+          value={riskManagement.maxDrawdown}
+          onValueChange={riskManagement.setMaxDrawdown}
           minimumValue={5}
           maximumValue={50}
           step={1}
           suffix="%"
         />
       </SettingItem>
-
-      <SettingItem label="Max Orders Per Day">
-        <StepperInput
-          value={maxOrdersPerDay}
-          onValueChange={setMaxOrdersPerDay}
-          minimumValue={1}
-          maximumValue={50}
-          step={1}
-        />
-      </SettingItem>
-
       <SettingItem label="Trailing Stop" row>
         <Switch
-          value={trailingStop}
-          onValueChange={setTrailingStop}
+          value={riskManagement.trailingStop}
+          onValueChange={handleTrailingStopChange}
           trackColor={{
-            false: COLORS.inputPlaceHolder,
+            false: COLORS.text,
             true: COLORS.buttonColor,
           }}
-          thumbColor={
-            trailingStop ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
+          thumbColor={COLORS.text}
           style={styles.switchButton}
         />
       </SettingItem>
 
-      {trailingStop && (
-        <SettingItem label="Step Percent" description="Auto-adjust stop loss">
+      {riskManagement.trailingStop && (
+        <SettingItem
+          label="Step Percent"
+          description="Auto-adjust stop loss"
+          input>
           <SliderControl
-            value={trailingStepPercent}
-            onValueChange={setTrailingStepPercent}
-            minimumValue={0.1}
-            maximumValue={2}
-            step={0.1}
+            value={riskManagement.trailingStepPercent}
+            onValueChange={riskManagement.setTrailingStepPercent}
+            minimumValue={0.5}
+            maximumValue={5}
+            step={0.5}
             suffix="%"
           />
         </SettingItem>
@@ -350,23 +208,26 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
       <SettingItem label="Break-even" row>
         <Switch
-          value={breakEven}
-          onValueChange={setBreakEven}
+          value={riskManagement.breakEven}
+          onValueChange={handleBreakEvenChange}
           trackColor={{
             false: COLORS.inputPlaceHolder,
             true: COLORS.buttonColor,
           }}
-          thumbColor={breakEven ? COLORS.textYellow : COLORS.inputPlaceHolder}
+          thumbColor={COLORS.text}
           style={styles.switchButton}
         />
       </SettingItem>
 
-      {breakEven && (
-        <SettingItem label="Trigger R:R" description="Move SL to entry">
-          <NumericInput
-            value={breakEvenTriggerRR}
-            onValueChange={setBreakEvenTriggerRR}
-            placeholder="1.5"
+      {riskManagement.breakEven && (
+        <SettingItem label="Trigger R:R" description="Move SL to entry" input>
+          <SliderControl
+            value={riskManagement.breakEvenTriggerRR}
+            onValueChange={riskManagement.setBreakEvenTriggerRR}
+            minimumValue={0.5}
+            maximumValue={5}
+            step={0.5}
+            suffix="R"
           />
         </SettingItem>
       )}
@@ -375,30 +236,40 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
   const renderOrderSettings = () => (
     <View style={styles.sectionContainer}>
-      <SettingItem label="Volume Mode">
-        <Dropdown
-          value={volumeMode}
-          options={['Fixed', '% Balance']}
-          onValueChange={setVolumeMode}
+      <SettingItem label="Volume Mode" input>
+        <RadioButton
+          options={[
+            {
+              value: 'Fixed',
+              label: 'Fixed Volume',
+              description: 'Use fixed amount per trade',
+            },
+            {
+              value: '% Balance',
+              label: '% Balance',
+              description: 'Use percentage of total balance',
+            },
+          ]}
+          value={orderSettings.volumeMode}
+          onValueChange={orderSettings.setVolumeMode}
+          orientation="vertical"
         />
       </SettingItem>
 
-      {volumeMode === 'Fixed' ? (
-        <SettingItem label="Fixed Volume">
+      {orderSettings.volumeMode === 'Fixed' ? (
+        <SettingItem label="Fixed Volume" input>
           <NumericInput
-            value={fixedVolume}
-            onValueChange={setFixedVolume}
+            value={orderSettings.fixedVolume}
+            onValueChange={orderSettings.setFixedVolume}
             placeholder="100"
             suffix="USDT"
           />
         </SettingItem>
       ) : (
-        <SettingItem
-          label="Percent Allocation"
-          description={`${percentAllocation}% of balance`}>
+        <SettingItem label="Percent Allocation" input>
           <SliderControl
-            value={percentAllocation}
-            onValueChange={setPercentAllocation}
+            value={orderSettings.percentAllocation}
+            onValueChange={orderSettings.setPercentAllocation}
             minimumValue={1}
             maximumValue={20}
             step={1}
@@ -406,28 +277,24 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           />
         </SettingItem>
       )}
-
-      <SettingItem label="Leverage">
-        <NumericInput
-          value={leverage}
-          onValueChange={setLeverage}
-          placeholder="10"
-          suffix="x"
+      <SettingItem label="Leverage" input>
+        <SliderControl
+          value={orderSettings.leverage}
+          onValueChange={orderSettings.setLeverage}
+          minimumValue={5}
+          maximumValue={100}
+          step={1}
+          suffix="X"
         />
       </SettingItem>
-
-      <SettingItem label="Order Type">
-        <Dropdown
-          value={orderType}
-          options={['Market', 'Limit', 'Stop-Limit']}
-          onValueChange={setOrderType}
-        />
-      </SettingItem>
-
-      <SettingItem label="Partial Take Profits">
-        <TakeProfitCard
-          levels={takeProfitLevels}
-          onLevelsChange={setTakeProfitLevels}
+      <SettingItem label="Take Profit Count" input>
+        <SliderControl
+          value={orderSettings.takeProfitCount}
+          onValueChange={orderSettings.setTakeProfitCount}
+          minimumValue={2}
+          maximumValue={20}
+          step={1}
+          suffix=" Levels"
         />
       </SettingItem>
     </View>
@@ -435,113 +302,153 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
   const renderStrategy = () => (
     <View style={styles.sectionContainer}>
-      <SettingItem label="Main Timeframe">
-        <Dropdown
-          value={mainTimeframe}
-          options={['15m', '1h', '4h', '1d']}
-          onValueChange={setMainTimeframe}
+      <SettingItem label="Main Timeframe" input>
+        <RadioButton
+          options={[
+            {
+              value: '15m',
+              label: '15m',
+              description: '15 minutes',
+            },
+            {
+              value: '1h',
+              label: '1h',
+              description: '1 hour',
+            },
+            {
+              value: '4h',
+              label: '4h',
+              description: '4 hours',
+            },
+            {
+              value: '1d',
+              label: '1d',
+              description: '1 day',
+            },
+          ]}
+          value={strategySettings.mainTimeframe}
+          onValueChange={strategySettings.setMainTimeframe}
+          orientation="horizontal"
+          showLabel={true}
         />
       </SettingItem>
 
       <SettingItem label="EMA Settings">
         <ChipInput
-          chips={emaSettings.map(String)}
-          onChipsChange={chips => setEmaSettings(chips.map(Number))}
+          chips={strategySettings.emaSettings.map(String)}
+          onChipsChange={chips =>
+            strategySettings.setEmaSettings(chips.map(Number))
+          }
           placeholder="Enter EMA period..."
           addButtonText="Add"
         />
       </SettingItem>
 
-      <SettingItem label="RSI Period">
+      <SettingItem label="RSI Period" input>
         <NumericInput
-          value={rsiPeriod}
-          onValueChange={setRsiPeriod}
+          value={strategySettings.rsiPeriod}
+          onValueChange={strategySettings.setRsiPeriod}
           placeholder="14"
         />
       </SettingItem>
 
-      <SettingItem label="RSI Overbought">
-        <NumericInput
-          value={rsiOverbought}
-          onValueChange={setRsiOverbought}
-          placeholder="70"
+      <SettingItem label="RSI Overbought" input>
+        <SliderControl
+          value={strategySettings.rsiOverbought}
+          onValueChange={strategySettings.setRsiOverbought}
+          minimumValue={10}
+          maximumValue={99}
+          step={1}
         />
       </SettingItem>
 
-      <SettingItem label="RSI Oversold">
-        <NumericInput
-          value={rsiOversold}
-          onValueChange={setRsiOversold}
-          placeholder="30"
+      <SettingItem label="RSI Oversold" input>
+        <SliderControl
+          value={strategySettings.rsiOversold}
+          onValueChange={strategySettings.setRsiOversold}
+          minimumValue={1}
+          maximumValue={90}
+          step={1}
         />
       </SettingItem>
 
-      <SettingItem label="ADX Period">
+      <SettingItem label="ADX Period" input>
         <NumericInput
-          value={adxPeriod}
-          onValueChange={setAdxPeriod}
+          value={strategySettings.adxPeriod}
+          onValueChange={strategySettings.setAdxPeriod}
           placeholder="14"
         />
       </SettingItem>
 
-      <SettingItem label="ADX Threshold">
+      <SettingItem label="ADX Threshold" input>
         <NumericInput
-          value={adxThreshold}
-          onValueChange={setAdxThreshold}
+          value={strategySettings.adxThreshold}
+          onValueChange={strategySettings.setAdxThreshold}
           placeholder="25"
         />
       </SettingItem>
 
       <SettingItem label="Volume Breakout" row>
         <Switch
-          value={volumeBreakout}
-          onValueChange={setVolumeBreakout}
+          value={strategySettings.volumeBreakout}
+          onValueChange={handleVolumeBreakoutChange}
           trackColor={{
             false: COLORS.inputPlaceHolder,
             true: COLORS.buttonColor,
           }}
-          thumbColor={
-            volumeBreakout ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
+          thumbColor={COLORS.text}
           style={styles.switchButton}
         />
       </SettingItem>
 
       <SettingItem label="Avoid Sideway" row>
         <Switch
-          value={avoidSideway}
-          onValueChange={setAvoidSideway}
+          value={strategySettings.avoidSideway}
+          onValueChange={handleAvoidSidewayChange}
           trackColor={{
-            false: COLORS.inputPlaceHolder,
-            true: COLORS.buttonColor,
+            false: COLORS.deactivated,
+            true: COLORS.activated,
           }}
-          thumbColor={
-            avoidSideway ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
+          thumbColor={COLORS.text}
           style={styles.switchButton}
         />
       </SettingItem>
 
       <SettingItem label="Multi-timeframe Confirmation" row>
         <Switch
-          value={multiTimeframe}
-          onValueChange={setMultiTimeframe}
+          value={strategySettings.multiTimeframe}
+          onValueChange={handleMultiTimeframeChange}
           trackColor={{
             false: COLORS.inputPlaceHolder,
             true: COLORS.buttonColor,
           }}
-          thumbColor={
-            multiTimeframe ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
+          thumbColor={COLORS.text}
           style={styles.switchButton}
         />
       </SettingItem>
 
-      <SettingItem label="Trading Mode">
-        <Dropdown
-          value={tradingMode}
-          options={['Scalping', 'Swing', 'Trend-follow']}
-          onValueChange={setTradingMode}
+      <SettingItem label="Trading Mode" input>
+        <RadioButton
+          options={[
+            {
+              value: 'Scalping',
+              label: 'Scalping',
+              description: 'Quick trades with small profits',
+            },
+            {
+              value: 'Swing',
+              label: 'Swing Trading',
+              description: 'Medium-term trades holding for days',
+            },
+            {
+              value: 'Trend-follow',
+              label: 'Trend Following',
+              description: 'Long-term positions following trends',
+            },
+          ]}
+          value={strategySettings.tradingMode}
+          onValueChange={strategySettings.setTradingMode}
+          orientation="vertical"
         />
       </SettingItem>
     </View>
@@ -549,138 +456,34 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
   const renderTradingPairs = () => (
     <View style={styles.sectionContainer}>
-      <SettingItem label="Max Concurrent Positions">
-        <StepperInput
-          value={maxConcurrentPositions}
-          onValueChange={setMaxConcurrentPositions}
+      <SettingItem label="Max Concurrent Positions" input>
+        <SliderControl
+          value={tradingPairs.maxConcurrentPositions}
+          onValueChange={tradingPairs.setMaxConcurrentPositions}
           minimumValue={1}
           maximumValue={20}
           step={1}
+          suffix=" Positions"
         />
       </SettingItem>
 
       <PairsList
         title="Whitelist Pairs"
         type="whitelist"
-        pairs={whitelist}
-        onPairsChange={setWhitelist}
+        pairs={tradingPairs.whitelist}
+        onPairsChange={tradingPairs.setWhitelist}
         placeholder="Enter pair (e.g., BTCUSDT)"
       />
 
       <PairsList
         title="Blacklist Pairs"
         type="blacklist"
-        pairs={blacklist}
-        onPairsChange={setBlacklist}
+        pairs={tradingPairs.blacklist}
+        onPairsChange={tradingPairs.setBlacklist}
         placeholder="Enter pair to exclude"
       />
     </View>
   );
-
-  const renderAlerts = () => (
-    <View style={styles.sectionContainer}>
-      <SettingItem label="Telegram Alerts" row>
-        <Switch
-          value={telegramAlerts}
-          onValueChange={setTelegramAlerts}
-          trackColor={{
-            false: COLORS.inputPlaceHolder,
-            true: COLORS.buttonColor,
-          }}
-          thumbColor={
-            telegramAlerts ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
-          style={styles.switchButton}
-        />
-      </SettingItem>
-
-      {telegramAlerts && (
-        <>
-          <SettingItem label="Bot Token">
-            <View style={styles.textInputContainer}>
-              <TextInput
-                style={styles.textInputStyle}
-                value={botToken}
-                onChangeText={setBotToken}
-                placeholder="Enter Telegram bot token"
-                placeholderTextColor={COLORS.inputPlaceHolder}
-              />
-            </View>
-          </SettingItem>
-
-          <SettingItem label="Chat ID">
-            <View style={styles.textInputContainer}>
-              <TextInput
-                style={styles.textInputStyle}
-                value={chatId}
-                onChangeText={setChatId}
-                placeholder="Enter chat ID"
-                placeholderTextColor={COLORS.inputPlaceHolder}
-              />
-            </View>
-          </SettingItem>
-        </>
-      )}
-
-      <SettingItem label="Discord Alerts" row>
-        <Switch
-          value={discordAlerts}
-          onValueChange={setDiscordAlerts}
-          trackColor={{
-            false: COLORS.inputPlaceHolder,
-            true: COLORS.buttonColor,
-          }}
-          thumbColor={
-            discordAlerts ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
-          style={styles.switchButton}
-        />
-      </SettingItem>
-
-      {discordAlerts && (
-        <SettingItem label="Discord Webhook">
-          <View style={styles.textInputContainer}>
-            <TextInput
-              style={styles.textInputStyle}
-              value={discordWebhook}
-              onChangeText={setDiscordWebhook}
-              placeholder="Enter Discord webhook URL"
-              placeholderTextColor={COLORS.inputPlaceHolder}
-            />
-          </View>
-        </SettingItem>
-      )}
-
-      <SettingItem label="Save Trades" row>
-        <Switch
-          value={saveTrades}
-          onValueChange={setSaveTrades}
-          trackColor={{
-            false: COLORS.inputPlaceHolder,
-            true: COLORS.buttonColor,
-          }}
-          thumbColor={saveTrades ? COLORS.textYellow : COLORS.inputPlaceHolder}
-          style={styles.switchButton}
-        />
-      </SettingItem>
-
-      <SettingItem label="Save Backtest" row>
-        <Switch
-          value={saveBacktest}
-          onValueChange={setSaveBacktest}
-          trackColor={{
-            false: COLORS.inputPlaceHolder,
-            true: COLORS.buttonColor,
-          }}
-          thumbColor={
-            saveBacktest ? COLORS.textYellow : COLORS.inputPlaceHolder
-          }
-          style={styles.switchButton}
-        />
-      </SettingItem>
-    </View>
-  );
-
   const renderActiveTabContent = () => {
     switch (activeTab) {
       case 'risk':
@@ -691,12 +494,45 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         return renderStrategy();
       case 'pairs':
         return renderTradingPairs();
-      case 'alerts':
-        return renderAlerts();
       default:
         return renderRiskManagement();
     }
   };
+
+  const handleTrailingStopChange = useCallback(
+    (value: boolean) => {
+      riskManagement.setTrailingStop(value);
+    },
+    [riskManagement.setTrailingStop],
+  );
+
+  const handleBreakEvenChange = useCallback(
+    (value: boolean) => {
+      riskManagement.setBreakEven(value);
+    },
+    [riskManagement.setBreakEven],
+  );
+
+  const handleVolumeBreakoutChange = useCallback(
+    (value: boolean) => {
+      strategySettings.setVolumeBreakout(value);
+    },
+    [strategySettings.setVolumeBreakout],
+  );
+
+  const handleAvoidSidewayChange = useCallback(
+    (value: boolean) => {
+      strategySettings.setAvoidSideway(value);
+    },
+    [strategySettings.setAvoidSideway],
+  );
+
+  const handleMultiTimeframeChange = useCallback(
+    (value: boolean) => {
+      strategySettings.setMultiTimeframe(value);
+    },
+    [strategySettings.setMultiTimeframe],
+  );
 
   const handleSave = () => {
     Alert.alert('Thành công', 'Cài đặt đã được lưu!');
@@ -711,10 +547,10 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         {
           text: 'Khôi phục',
           onPress: () => {
-            // Reset all values to defaults
-            setRiskRewardRatio(2.0);
-            setRiskPerTrade(2);
-            setMaxDrawdown(15);
+            // Reset all values to defaults using Redux actions
+            riskManagement.setRiskRewardRatio(2.0);
+            riskManagement.setRiskPerTrade(2);
+            riskManagement.setMaxDrawdown(15);
             // ... reset other values
           },
         },
@@ -723,48 +559,35 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   };
 
   return (
-    <LayoutContainer style={styles.container}>
-      <Svg style={StyleSheet.absoluteFillObject} width="100%" height="100%">
-        <Defs>
-          <LinearGradient
-            id="backgroundGradient"
-            x1="0%"
-            y1="0%"
-            x2="100%"
-            y2="100%">
-            <Stop offset="0%" stopColor="#0A0A0A" />
-            <Stop offset="50%" stopColor="#1A1A1A" />
-            <Stop offset="100%" stopColor="#0A0A0A" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#backgroundGradient)" />
-      </Svg>
-
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}>
-          <ArrowLeft />
-        </TouchableOpacity>
-        <View style={styles.headerContent}>
-          <View>
-            <Text style={styles.headerTitle}>Configuration</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{flex: 1}}>
+      <LayoutContainer noBottomSafeArea>
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}>
+            <Icon name="arrow-left" size={24} color={COLORS.text} />
+          </TouchableOpacity>
+          <View style={styles.headerContent}>
+            <View style={styles.headerTitleContainer}>
+              <Icon name="settings" size={20} color={COLORS.text} />
+              <Text style={styles.headerTitle}>Configuration</Text>
+            </View>
             <Text style={styles.headerSubtitle}>Bot Settings</Text>
           </View>
-        </View>
-        <View style={styles.headerRight}>
-          <TouchableOpacity onPress={handleSave}>
+          <TouchableOpacity onPress={handleSave} style={styles.saveButton}>
             <Text style={styles.headerSaveText}>Save</Text>
           </TouchableOpacity>
         </View>
-      </View>
 
-      {renderTabNavigation()}
+        {renderTabNavigation()}
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {renderActiveTabContent()}
-      </ScrollView>
-    </LayoutContainer>
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          {renderActiveTabContent()}
+        </ScrollView>
+      </LayoutContainer>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -785,8 +608,14 @@ const styles = StyleSheet.create({
     padding: 8 * scaleW,
   },
   headerContent: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  headerTitleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginBottom: 4 * scaleH,
   },
   headerIcon: {
     width: 50 * scaleW,
@@ -804,6 +633,7 @@ const styles = StyleSheet.create({
     fontSize: 18 * scaleW,
     fontWeight: 'bold',
     color: COLORS.text,
+    marginLeft: 8 * scaleW,
   },
   headerSubtitle: {
     fontSize: 14 * scaleW,
@@ -819,7 +649,7 @@ const styles = StyleSheet.create({
     borderRadius: 8 * scaleW,
   },
   headerSaveText: {
-    color: COLORS.darkerColor,
+    color: COLORS.text,
     fontSize: 14 * scaleW,
     fontWeight: '600',
   },
@@ -852,8 +682,6 @@ const styles = StyleSheet.create({
     borderRadius: 12 * scaleW,
     padding: 16 * scaleW,
     marginBottom: 16 * scaleH,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     backgroundColor: COLORS.darkColor,
   },
   switchButton: {
@@ -923,42 +751,6 @@ const styles = StyleSheet.create({
   settingControl: {
     // Control wrapper
   },
-  sliderContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  slider: {
-    flex: 1,
-    height: 40 * scaleH,
-  },
-  sliderValue: {
-    fontSize: 14 * scaleW,
-    color: COLORS.textYellow,
-    fontWeight: '600',
-    marginLeft: 12 * scaleW,
-    minWidth: 50 * scaleW,
-    textAlign: 'right',
-  },
-  numericInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.inputPlaceHolder,
-    borderRadius: 8 * scaleW,
-    paddingHorizontal: 12 * scaleW,
-    height: 44 * scaleH,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  numericInput: {
-    flex: 1,
-    fontSize: 14 * scaleW,
-    color: COLORS.text,
-  },
-  inputSuffix: {
-    fontSize: 14 * scaleW,
-    color: COLORS.inputPlaceHolder,
-    marginLeft: 8 * scaleW,
-  },
   dropdownContainer: {
     position: 'relative',
   },
@@ -967,15 +759,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: COLORS.inputPlaceHolder,
-    borderRadius: 8 * scaleW,
-    paddingHorizontal: 12 * scaleW,
-    height: 44 * scaleH,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: 3 * scaleH,
+    paddingHorizontal: 6 * scaleH,
+    paddingVertical: 6 * scaleH,
+    borderWidth: 0,
   },
   dropdownText: {
-    fontSize: 14 * scaleW,
-    color: COLORS.text,
+    fontSize: 12,
+    fontFamily: 'System',
+    color: 'white',
   },
   dropdownMenu: {
     position: 'absolute',
@@ -1000,16 +792,16 @@ const styles = StyleSheet.create({
   },
   textInputContainer: {
     backgroundColor: COLORS.inputPlaceHolder,
-    borderRadius: 8 * scaleW,
-    paddingHorizontal: 12 * scaleW,
-    height: 44 * scaleH,
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderRadius: 3 * scaleH,
+    paddingHorizontal: 6 * scaleH,
+    paddingVertical: 6 * scaleH,
+    borderWidth: 0,
   },
   textInputStyle: {
-    fontSize: 14 * scaleW,
-    color: COLORS.text,
+    fontSize: 12,
+    fontFamily: 'System',
+    color: 'white',
+    backgroundColor: 'transparent',
   },
   bottomButtons: {
     flexDirection: 'row',
@@ -1043,19 +835,11 @@ const styles = StyleSheet.create({
     color: COLORS.inputPlaceHolder,
   },
   saveButton: {
-    flex: 1,
-    backgroundColor: COLORS.primaryColor,
+    backgroundColor: COLORS.buttonColor,
     borderRadius: 12 * scaleW,
-    paddingVertical: 16 * scaleH,
+    paddingVertical: 8 * scaleH,
+    paddingHorizontal: 16 * scaleH,
     alignItems: 'center',
-    shadowColor: COLORS.primaryColor,
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 6,
   },
   saveButtonText: {
     fontSize: 16 * scaleW,

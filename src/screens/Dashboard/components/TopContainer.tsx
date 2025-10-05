@@ -13,7 +13,6 @@ type TopProps = {};
 
 const TopContainer: React.FC<TopProps> = ({}) => {
   const account = useSelector((state: RootState) => state.auth.account);
-  const account2 = useSelector((state: RootState) => state.auth);
   const navigation = useNavigation();
 
   const handleProfile = () => {
@@ -64,6 +63,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginVertical: 16 * scaleH,
     alignItems: 'center',
+    paddingHorizontal: 16 * scaleH,
     justifyContent: 'space-between',
   },
 });
