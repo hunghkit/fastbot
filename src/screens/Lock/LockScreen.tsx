@@ -32,7 +32,7 @@ const LockScreen = ({navigation}: RootStackScreenProps<'Lock'>) => {
   const handleUnlock = () => {
     TouchID.authenticate('Vui lòng xác thực', optionConfig)
       .then((success: any) => {
-        navigation.navigate('Home');
+        navigation.navigate('MainTabs');
       })
       .catch((error: any) => {});
   };

@@ -62,7 +62,7 @@ export default React.memo(TopContainer);
 const styles = StyleSheet.create({
   topContainer: {
     flexDirection: 'row',
-    marginTop: 16 * scaleH,
+    marginVertical: 16 * scaleH,
     alignItems: 'center',
     justifyContent: 'space-between',
   },

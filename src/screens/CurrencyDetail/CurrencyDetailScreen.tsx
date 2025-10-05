@@ -169,6 +169,70 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
 
   return (
     <LayoutContainer padding={0}>
+      {/* Header */}
+      <View
+        style={{
+          paddingHorizontal: 16 * scaleH,
+          paddingVertical: 12 * scaleH,
+          borderBottomWidth: 1,
+          borderBottomColor: COLORS.inputPlaceHolder,
+        }}>
+        {/* Top Navigation */}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12 * scaleH,
+          }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8 * scaleH,
+            }}>
+            <TouchableOpacity onPress={handleBackPress}>
+              <Text color={COLORS.buttonColor} size={18} font="bold">
+                ←
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setShowDropdown(!showDropdown)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 12 * scaleH,
+                paddingVertical: 8 * scaleH,
+                borderRadius: 6 * scaleH,
+              }}>
+              <Text font="bold" size={16} color="white">
+                {currencyDetail?.symbol}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8 * scaleH,
+            }}>
+            <TouchableOpacity onPress={handleChartPress}>
+              <View
+                style={{
+                  backgroundColor: COLORS.inputPlaceHolder,
+                  paddingHorizontal: 8 * scaleH,
+                  paddingVertical: 6 * scaleH,
+                  borderRadius: 4 * scaleH,
+                }}>
+                <Text color="white" size={12}>
+                  📊
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
       <ScrollView
         style={{flex: 1}}
         refreshControl={
@@ -179,7 +243,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
             tintColor={COLORS.buttonColor}
           />
         }>
-        {/* Header */}
         <View
           style={{
             paddingHorizontal: 16 * scaleH,
@@ -187,61 +250,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
             borderBottomWidth: 1,
             borderBottomColor: COLORS.inputPlaceHolder,
           }}>
-          {/* Top Navigation */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 12 * scaleH,
-            }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8 * scaleH,
-              }}>
-              <TouchableOpacity onPress={handleBackPress}>
-                <Text color={COLORS.buttonColor} size={18} font="bold">
-                  ←
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => setShowDropdown(!showDropdown)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingHorizontal: 12 * scaleH,
-                  paddingVertical: 8 * scaleH,
-                  borderRadius: 6 * scaleH,
-                }}>
-                <Text font="bold" size={16} color="white">
-                  {currencyDetail?.symbol}
-                </Text>
-              </TouchableOpacity>
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8 * scaleH,
-              }}>
-              <TouchableOpacity onPress={handleChartPress}>
-                <View
-                  style={{
-                    backgroundColor: COLORS.inputPlaceHolder,
-                    paddingHorizontal: 8 * scaleH,
-                    paddingVertical: 6 * scaleH,
-                    borderRadius: 4 * scaleH,
-                  }}>
-                  <Text color="white" size={12}>
-                    📊
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-          </View>
           {loading && !refreshing && !currencyDetail ? (
             <View
               style={{
@@ -306,7 +314,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
             )
           )}
         </View>
-
         {/* Main Content */}
         <View style={{padding: 12 * scaleH, paddingHorizontal: 0}}>
           {/* Order Entry and Order Book Row */}

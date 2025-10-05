@@ -3,11 +3,11 @@ import React, {useState, memo} from 'react';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
 import ModalConnect from '../../components/ModalConnect/ModalConnect';
 import ButtonContainer from './components/ButtonContainer';
-import StockContainer from './components/StockContainer';
 import ExchangeContainer from './components/ExchangeContainer';
 import TopContainer from './components/TopContainer';
 import CurrencyDetail from './components/CurrencyDetail';
 import PositionsContainer from './components/PositionsContainer';
+import {scaleH} from '../../utils/dimensions';
 
 const DashboardScreen = ({navigation}: any) => {
   const [showConnect, setShowConnect] = useState<boolean>(false);
@@ -22,10 +22,11 @@ const DashboardScreen = ({navigation}: any) => {
 
   return (
     <>
-      <LayoutContainer>
+      <LayoutContainer noBottomSafeArea>
         <TopContainer />
         <ScrollView
           bounces={false}
+          style={{paddingHorizontal: 16 * scaleH}}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -42,9 +43,8 @@ const DashboardScreen = ({navigation}: any) => {
           }>
           <ExchangeContainer setShowConnect={bl => setShowConnect(bl)} />
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
-          <CurrencyDetail refresh={referesh} navigation={navigation} />
+          <CurrencyDetail refresh={referesh} />
           <PositionsContainer refresh={referesh} />
-          <StockContainer referesh={referesh} />
         </ScrollView>
       </LayoutContainer>
       <ModalConnect

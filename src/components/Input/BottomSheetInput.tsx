@@ -32,7 +32,7 @@ const BottomSheetInput: React.FC<TextInputProps> = ({
       <Text
         font="regular"
         color="white"
-        size={16}
+        size={14}
         marginTop={marginTop}
         marginBottom={10 * scaleH}>
         {label}
@@ -66,7 +66,6 @@ const BottomSheetInput: React.FC<TextInputProps> = ({
           font="medium"
           size={12}
           color={COLORS.warning}
-          marginLeft={10 * scaleH}
           marginTop={5 * scaleH}>
           Không được để trống
         </Text>
@@ -80,10 +79,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 10 * scaleH,
     color: 'white',
-    backgroundColor: COLORS.darkerColor,
+    backgroundColor: COLORS.grayColor,
     paddingHorizontal: 20 * scaleH,
-    fontSize: 16 * scaleH,
-    height: 50 * scaleH,
+    fontSize: 12 * scaleH,
+    height: 42 * scaleH,
   },
 });
 

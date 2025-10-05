@@ -195,10 +195,7 @@ const StockContainer: React.FC<StockProps> = ({referesh}) => {
   }, [coinAndRsiData, filter]);
 
   return (
-    <View>
-      <Text color="white" marginTop={20 * scaleH} size={20} font="bold">
-        Thị trường
-      </Text>
+    <View style={{flex: 1}}>
       {/* tab button */}
       <View style={{flexDirection: 'row'}}>
         <Text
@@ -300,22 +297,78 @@ const StockContainer: React.FC<StockProps> = ({referesh}) => {
           Tín hiệu
         </Text>
       </View>
-
-      {/* list */}
-      {coinAndRsiData.length === 0 ? (
-        <ActivityIndicator style={{marginTop: 100 * scaleH}} size="large" />
-      ) : (
-        <>
-          {currentTab == 'all' ? (
-            <>
+      <ScrollView style={{paddingBottom: 20 * scaleH}}>
+        {/* list */}
+        {coinAndRsiData.length === 0 ? (
+          <ActivityIndicator style={{marginTop: 100 * scaleH}} size="large" />
+        ) : (
+          <>
+            {currentTab == 'all' ? (
+              <>
+                <Animated.FlatList
+                  style={{
+                    transform: [
+                      {translateX: listTransX},
+                      {translateY: listTransY},
+                    ],
+                  }}
+                  data={coinAndRsiData}
+                  renderItem={({item}: {item: any}) => (
+                    <ListItems item={item} filter={filter} />
+                  )}
+                  keyExtractor={(_, index) => index.toString()}
+                  scrollEnabled={false}
+                  showsVerticalScrollIndicator={false}
+                  initialNumToRender={10}
+                  maxToRenderPerBatch={10}
+                />
+                {filter === 'Long' && (
+                  <Animated.FlatList
+                    style={{
+                      transform: [
+                        {translateX: listTransX},
+                        {translateY: listTransY},
+                      ],
+                    }}
+                    data={arrRsiLong
+                      .sort((a, b) => a.rsi1 - b.rsi1 || a.rsi2 - b.rsi2)
+                      .slice(0, currentDataLength)}
+                    renderItem={({item}: {item: any}) => (
+                      <ListItems longArr item={item} filter={null} />
+                    )}
+                    keyExtractor={(_, index) => index.toString()}
+                    scrollEnabled={false}
+                    showsVerticalScrollIndicator={false}
+                    initialNumToRender={10}
+                    maxToRenderPerBatch={10}
+                  />
+                )}
+                {filter === 'Short' && (
+                  <Animated.FlatList
+                    style={{
+                      transform: [
+                        {translateX: listTransX},
+                        {translateY: listTransY},
+                      ],
+                    }}
+                    data={arrRsiShort
+                      .sort((a, b) => b.rsi1 - a.rsi1 || b.rsi2 - a.rsi2)
+                      .slice(0, currentDataLength)}
+                    renderItem={({item}: {item: any}) => (
+                      <ListItems shortArr item={item} filter={null} />
+                    )}
+                    keyExtractor={(_, index) => index.toString()}
+                    scrollEnabled={false}
+                    showsVerticalScrollIndicator={false}
+                    initialNumToRender={10}
+                    maxToRenderPerBatch={10}
+                  />
+                )}
+              </>
+            ) : (
               <Animated.FlatList
-                style={{
-                  transform: [
-                    {translateX: listTransX},
-                    {translateY: listTransY},
-                  ],
-                }}
-                data={coinAndRsiData}
+                style={{transform: [{translateX: favListTrans}]}}
+                data={coinAndRsiData.slice(0, 2)}
                 renderItem={({item}: {item: any}) => (
                   <ListItems item={item} filter={filter} />
                 )}
@@ -325,65 +378,10 @@ const StockContainer: React.FC<StockProps> = ({referesh}) => {
                 initialNumToRender={10}
                 maxToRenderPerBatch={10}
               />
-              {filter === 'Long' && (
-                <Animated.FlatList
-                  style={{
-                    transform: [
-                      {translateX: listTransX},
-                      {translateY: listTransY},
-                    ],
-                  }}
-                  data={arrRsiLong
-                    .sort((a, b) => a.rsi1 - b.rsi1 || a.rsi2 - b.rsi2)
-                    .slice(0, currentDataLength)}
-                  renderItem={({item}: {item: any}) => (
-                    <ListItems longArr item={item} filter={null} />
-                  )}
-                  keyExtractor={(_, index) => index.toString()}
-                  scrollEnabled={false}
-                  showsVerticalScrollIndicator={false}
-                  initialNumToRender={10}
-                  maxToRenderPerBatch={10}
-                />
-              )}
-              {filter === 'Short' && (
-                <Animated.FlatList
-                  style={{
-                    transform: [
-                      {translateX: listTransX},
-                      {translateY: listTransY},
-                    ],
-                  }}
-                  data={arrRsiShort
-                    .sort((a, b) => b.rsi1 - a.rsi1 || b.rsi2 - a.rsi2)
-                    .slice(0, currentDataLength)}
-                  renderItem={({item}: {item: any}) => (
-                    <ListItems shortArr item={item} filter={null} />
-                  )}
-                  keyExtractor={(_, index) => index.toString()}
-                  scrollEnabled={false}
-                  showsVerticalScrollIndicator={false}
-                  initialNumToRender={10}
-                  maxToRenderPerBatch={10}
-                />
-              )}
-            </>
-          ) : (
-            <Animated.FlatList
-              style={{transform: [{translateX: favListTrans}]}}
-              data={coinAndRsiData.slice(0, 2)}
-              renderItem={({item}: {item: any}) => (
-                <ListItems item={item} filter={filter} />
-              )}
-              keyExtractor={(_, index) => index.toString()}
-              scrollEnabled={false}
-              showsVerticalScrollIndicator={false}
-              initialNumToRender={10}
-              maxToRenderPerBatch={10}
-            />
-          )}
-        </>
-      )}
+            )}
+          </>
+        )}
+      </ScrollView>
     </View>
   );
 };

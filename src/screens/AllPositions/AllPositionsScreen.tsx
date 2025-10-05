@@ -9,6 +9,7 @@ import Reload from '../../components/svg/Reload';
 import PositionsList from '../Dashboard/components/PositionsList';
 import ArrowLeft from '../../components/svg/ArrowLeft';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
+import CommonHeader from '../../components/CommonHeader/CommonHeader';
 
 const AllPositionsScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -25,55 +26,18 @@ const AllPositionsScreen: React.FC = () => {
 
   return (
     <LayoutContainer padding={0}>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingTop: 30 * scaleH,
-          paddingHorizontal: 20 * scaleH,
-          paddingBottom: 20 * scaleH,
-        }}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8 * scaleH,
-          }}>
-          <ArrowLeft />
-          <Text size={18} font="bold" color="white">
-            Tất cả Positions
-          </Text>
-        </TouchableOpacity>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12 * scaleH,
-          }}>
-          <TouchableOpacity
-            onPress={() => {
-              loadPositions();
-            }}>
-            <Reload loading={loading} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleCloseAll}
-            style={{
-              backgroundColor: COLORS.warning,
-              paddingHorizontal: 12 * scaleH,
-              paddingVertical: 6 * scaleH,
-              borderRadius: 4 * scaleH,
-            }}>
-            <Text font="medium" size={12} color="white">
-              Close all
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <CommonHeader
+        title="Tất cả Positions"
+        showBackButton={true}
+        showReloadButton={true}
+        showActionButton={true}
+        actionButtonText="Close all"
+        actionButtonColor={COLORS.warning}
+        onBackPress={() => navigation.goBack()}
+        onReloadPress={() => loadPositions()}
+        onActionPress={handleCloseAll}
+        loading={loading}
+      />
 
       {/* Content */}
       <View style={{flex: 1, paddingHorizontal: 20 * scaleH}}>

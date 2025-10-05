@@ -9,6 +9,7 @@ import Reload from '../../components/svg/Reload';
 import OrdersList from '../Dashboard/components/OrdersList';
 import ArrowLeft from '../../components/svg/ArrowLeft';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
+import CommonHeader from '../../components/CommonHeader/CommonHeader';
 
 const AllOrdersScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -25,55 +26,18 @@ const AllOrdersScreen: React.FC = () => {
 
   return (
     <LayoutContainer padding={0}>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingTop: 30 * scaleH,
-          paddingHorizontal: 20 * scaleH,
-          paddingBottom: 20 * scaleH,
-        }}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8 * scaleH,
-          }}>
-          <ArrowLeft />
-          <Text size={18} font="bold" color="white">
-            Tất cả Orders
-          </Text>
-        </TouchableOpacity>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12 * scaleH,
-          }}>
-          <TouchableOpacity
-            onPress={() => {
-              loadOrders();
-            }}>
-            <Reload loading={loading} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleCancelAll}
-            style={{
-              backgroundColor: COLORS.warning,
-              paddingHorizontal: 12 * scaleH,
-              paddingVertical: 6 * scaleH,
-              borderRadius: 4 * scaleH,
-            }}>
-            <Text font="medium" size={12} color="white">
-              Cancel all
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <CommonHeader
+        title="Tất cả Orders"
+        showBackButton={true}
+        showReloadButton={true}
+        showActionButton={true}
+        actionButtonText="Cancel all"
+        actionButtonColor={COLORS.warning}
+        onBackPress={() => navigation.goBack()}
+        onReloadPress={() => loadOrders()}
+        onActionPress={handleCancelAll}
+        loading={loading}
+      />
 
       {/* Content */}
       <View style={{flex: 1, paddingHorizontal: 20 * scaleH}}>

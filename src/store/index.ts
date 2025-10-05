@@ -6,7 +6,7 @@ import {api} from '../services/api';
 import auth from './auth';
 import {tickerApi} from '../services/modules/ticker';
 import {bingxApi} from '../services/modules/bingx';
-import bingx from './bingxApi';
+import exchange from './exchange';
 import setting from './setting';
 import modal from './modal';
 import modalFail from './modalFail';
@@ -17,7 +17,7 @@ const reducers = combineReducers({
   [api.reducerPath]: api.reducer,
   auth,
   [tickerApi.reducerPath]: tickerApi.reducer,
-  bingx,
+  exchange,
   setting,
   [bingxApi.reducerPath]: bingxApi.reducer,
   modal,
@@ -47,7 +47,7 @@ export type RootState = ReturnType<typeof store.getState>;
 const persistConfig = {
   key: 'root',
   storage: reduxStorage,
-  whitelist: ['auth', 'bingx', 'setting', 'logged', 'ccxt'],
+  whitelist: ['auth', 'exchange', 'setting', 'logged', 'ccxt'],
 };
 
 const persistedReducer = persistReducer(persistConfig, reducers);

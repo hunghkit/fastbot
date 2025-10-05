@@ -14,7 +14,7 @@ import Trash from '../../components/svg/Trash';
 import Question from '../../components/svg/Question';
 import ModalPopup from './components/ModalPopup';
 import {logout} from '../../store/auth';
-import {storeDataAuth} from '../../store/bingxApi';
+import {storeDataAuth} from '../../store/exchange';
 import {loggedHandle} from '../../store/login';
 
 const ProfileScreen = ({navigation}: RootStackScreenProps<'Profile'>) => {

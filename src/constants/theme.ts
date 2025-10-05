@@ -7,6 +7,7 @@ export const COLORS = {
   border: 'rgba(51, 143, 105, 1)',
   borderFocus: 'rgba(0, 255, 41, 1)',
   buttonDisable: 'rgba(111, 172, 146, 1)',
+  grayColor: 'rgba(51, 51, 51, 1)',
   //text
   inputPlaceHolder: 'rgba(71, 91, 82, 1)',
   textDescription: 'rgba(204, 204, 204, 1)',

@@ -12,10 +12,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import BottomSheet, {
-  BottomSheetView,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
+import BottomSheet, {BottomSheetView} from '@gorhom/bottom-sheet';
 import {useDispatch} from 'react-redux';
 import {Controller, useForm} from 'react-hook-form';
 import {scaleH} from '../../utils/dimensions';
@@ -23,8 +20,8 @@ import {images} from '../../constants';
 import Text from '../Text/Text';
 import {COLORS} from '../../constants/theme';
 import {loginArr} from '../../data';
-import {storeDataAuth} from '../../store/bingxApi';
 import {modalConfig} from '../../store/modal';
+import {useExchangeConnection} from '../../hooks/useExchangeConnection';
 import ArrowLeft from '../svg/ArrowLeft';
 import Close from '../svg/Close';
 import BottomSheetInput from '../Input/BottomSheetInput';
@@ -42,7 +39,8 @@ const ModalConnect = memo((props: ModalItems) => {
     formState: {errors},
   } = useForm({
     defaultValues: {
-      name: '',
+      exchangeKey: '',
+      password: '',
       api: '',
       apiSecret: '',
     },
@@ -50,8 +48,9 @@ const ModalConnect = memo((props: ModalItems) => {
   });
   const [selectFlatform, setSelectFlatform] = useState<string | null>(null);
   const [keyboardShow, setKeyBoardShow] = useState<boolean>(false);
+  const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const dispatch = useDispatch();
-  const navigation = useNavigation();
+  const {connectExchange, isValidating} = useExchangeConnection();
   const translateXInput = useSharedValue(1000);
   const translateX = useSharedValue(0);
   const snapPoints = React.useMemo(() => [890 * scaleH], []);
@@ -69,23 +68,62 @@ const ModalConnect = memo((props: ModalItems) => {
     }
   }, [props.showConnect]);
 
-  const onSubmit = (data: any) => {
-    if (data.api == '123') {
+  const onSubmit = async (data: any) => {
+    // Validate required fields
+    if (!selectFlatform || !data.password || !data.api || !data.apiSecret) {
       dispatch(
         modalConfig({
-          text1: `Kết nối sàn giao dịch${'\n'}thành công`,
+          text1: 'Vui lòng điền đầy đủ thông tin',
           visible: true,
         }),
       );
+      return;
+    }
+
+    setIsConnecting(true);
+
+    try {
       dispatch(
-        storeDataAuth({
-          apiKey: data.api,
-          apiSecretKey: data.apiSecret,
+        modalConfig({
+          text1: `Đang kiểm tra kết nối với ${selectFlatform}...`,
+          visible: true,
         }),
       );
+
+      const result = await connectExchange({
+        exchangeKey: selectFlatform,
+        apiKey: data.api,
+        apiSecretKey: data.apiSecret,
+        password: data.password,
+      });
+
+      if (result.success) {
+        dispatch(
+          modalConfig({
+            text1: `Kết nối sàn giao dịch ${selectFlatform} thành công`,
+            visible: true,
+          }),
+        );
+        setSelectFlatform(null);
+        sheetRef.current?.forceClose();
+      } else {
+        dispatch(
+          modalConfig({
+            text1: `Kết nối thất bại: ${result.error}`,
+            visible: true,
+          }),
+        );
+      }
+    } catch (error: any) {
+      dispatch(
+        modalConfig({
+          text1: `Kết nối thất bại: ${error.message}`,
+          visible: true,
+        }),
+      );
+    } finally {
+      setIsConnecting(false);
     }
-    setSelectFlatform(null);
-    sheetRef.current?.forceClose();
   };
 
   const handleSelect = useCallback((item: any) => {
@@ -97,6 +135,7 @@ const ModalConnect = memo((props: ModalItems) => {
   const handleCancel = useCallback(() => {
     sheetRef.current?.close();
     setSelectFlatform(null);
+    setIsConnecting(false);
     props.setShowConnect(false);
     translateXInput.value = withTiming(1000, {duration: 500});
     translateX.value = withTiming(0, {duration: 500});
@@ -113,6 +152,7 @@ const ModalConnect = memo((props: ModalItems) => {
 
   const handleBack = () => {
     setSelectFlatform(null);
+    setIsConnecting(false);
     translateXInput.value = withTiming(1000, {duration: 500});
     translateX.value = withTiming(0, {duration: 500});
   };
@@ -287,28 +327,28 @@ const ModalConnect = memo((props: ModalItems) => {
               </Animated.View>
             ) : (
               <Animated.ScrollView style={animatedStyleInput}>
-                {/* input field */}
+                {/* Password input field */}
                 <BottomSheetInput
-                  label="Name"
-                  placeholder="Name"
-                  name="name"
+                  label="Password"
+                  placeholder="Nhập Password"
+                  name="password"
                   errors={errors}
                   control={control}
                   onBlur={() => handleBlur}
-                  marginTop={24 * scaleH}
+                  marginTop={errors.exchangeKey ? 4 * scaleH : 24 * scaleH}
                 />
                 <BottomSheetInput
                   label="API Key"
-                  placeholder="API Key"
+                  placeholder="Nhập API Key"
                   name="api"
                   errors={errors}
                   control={control}
                   onBlur={() => handleBlur}
-                  marginTop={errors.name ? 4 * scaleH : 24 * scaleH}
+                  marginTop={errors.password ? 4 * scaleH : 24 * scaleH}
                 />
                 <BottomSheetInput
                   label="API Secret"
-                  placeholder="API Secret"
+                  placeholder="Nhập API Secret"
                   name="apiSecret"
                   errors={errors}
                   control={control}
@@ -320,11 +360,15 @@ const ModalConnect = memo((props: ModalItems) => {
                     styles.button,
                     {
                       marginTop: errors.apiSecret ? 5 * scaleH : 24 * scaleH,
+                      opacity: isConnecting || isValidating ? 0.7 : 1,
                     },
                   ]}
-                  onPress={handleSubmit(onSubmit)}>
+                  onPress={handleSubmit(onSubmit)}
+                  disabled={isConnecting || isValidating}>
                   <Text color={'black'} center>
-                    Kết nối sàn giao dịch
+                    {isConnecting || isValidating
+                      ? 'Đang kết nối...'
+                      : 'Kết nối sàn giao dịch'}
                   </Text>
                 </TouchableOpacity>
               </Animated.ScrollView>

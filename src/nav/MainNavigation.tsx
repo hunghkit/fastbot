@@ -13,7 +13,6 @@ import RegisterScreen from '../screens/Register/RegisterScreen';
 import EmailVerifyScreen from '../screens/EmailVerify/EmailVerifyScreen';
 import ResetPassword from '../screens/ResetPassword/ResetPassword';
 import SendEmailScreen from '../screens/ResetPassword/SendEmailScreen';
-import Home from './Home.tsx/Home';
 import BotSettingsScreen from '../screens/BotSettings/BotSettingsScreen';
 import OnboardScreen from '../screens/Onboard/OnboardScreen';
 import ProfileScreen from '../screens/Profile/ProfileScreen';
@@ -21,6 +20,7 @@ import LockScreen from '../screens/Lock/LockScreen';
 import CurrencyDetailScreen from '../screens/CurrencyDetail/CurrencyDetailScreen';
 import AllPositionsScreen from '../screens/AllPositions/AllPositionsScreen';
 import AllOrdersScreen from '../screens/AllOrders/AllOrdersScreen';
+import BottomTabNavigator from './BottomTabNavigator';
 
 const optionNavigator: StackNavigationOptions = {
   headerShown: false,
@@ -51,7 +51,7 @@ const MainNavigation = () => {
           }}
         />
         <MainStack.Screen name="Login" component={LoginScreen} />
-        <MainStack.Screen name="Home" component={Home} />
+        <MainStack.Screen name="MainTabs" component={BottomTabNavigator} />
         <MainStack.Screen
           name="CurrencyDetailScreen"
           component={CurrencyDetailScreen}
