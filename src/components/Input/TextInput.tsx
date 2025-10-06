@@ -31,6 +31,7 @@ interface TextInputProps {
   setValue?: any;
   trigger?: any;
   oldEmail?: boolean;
+  disabled?: boolean;
 }
 
 const TextInputComponent: React.FC<TextInputProps> = ({
@@ -46,6 +47,7 @@ const TextInputComponent: React.FC<TextInputProps> = ({
   setValue,
   trigger,
   oldEmail,
+  disabled,
 }) => {
   const [showPassword, setShowPassword] = React.useState<boolean>(true);
   const emails = useSelector((state: RootState) => state.auth);
@@ -136,6 +138,7 @@ const TextInputComponent: React.FC<TextInputProps> = ({
                 },
               ]}
               secureTextEntry={secureTextEntry && showPassword}
+              editable={!disabled}
             />
             {oldEmail &&
               emails.email.length == 0 &&

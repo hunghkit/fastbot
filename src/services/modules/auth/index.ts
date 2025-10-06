@@ -5,14 +5,23 @@ import {ApiRoutes} from '../../config';
 export const authApi = api.injectEndpoints({
   endpoints: build => ({
     login: build.mutation<QueryReturnValue, {email: string; password: string}>({
-      query: ({email, password}) => ({
-        body: {
-          identifier: email,
-          password: password,
-        },
-        method: 'POST',
-        url: ApiRoutes.LOGIN,
-      }),
+      queryFn: async ({email, password}) => {
+        console.log('email', email);
+        console.log('password', password);
+        // Mock data response
+        const mockResponse = {
+          data: {
+            user: {
+              id: '123',
+              email: email,
+              name: 'Mock User',
+            },
+            token: 'mockToken123',
+          },
+          error: null,
+        };
+        return Promise.resolve({data: mockResponse});
+      },
     }),
     register: build.mutation<
       QueryReturnValue,

@@ -22,7 +22,6 @@ import {useLoginMutation} from '../../services/modules/auth';
 import Text from '../../components/Text/Text';
 import {storeDataAuth} from '../../store/auth';
 import {modalConfig} from '../../store/modal';
-import ArrowLeft from '../../components/svg/ArrowLeft';
 import TextInputComponent from '../../components/Input/TextInput';
 
 const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
@@ -45,36 +44,56 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
 
   const {t} = useTranslation('auth');
   const onSubmit = (data: any) => {
-    login({email: data.email, password: data.password});
+    dispatch(
+      modalConfig({
+        text1: 'Đăng nhập thành công',
+        text2: 'Chào mừng bạn đến với iFastBot',
+        visible: true,
+      }),
+    );
+    dispatch(
+      storeDataAuth({
+        loggedIn: true,
+        token: 'mockToken123',
+        account: {name: 'demo', email: 'demo@gmail.com'},
+        email: control._formValues.email,
+      }),
+    );
+
+    navigation.reset({
+      index: 0,
+      routes: [{name: 'MainTabs'}],
+    });
+    // login({email: data.email, password: data.password});
   };
 
-  useEffect(() => {
-    if (data && isSuccess) {
-      setTimeout(
-        () =>
-          navigation.reset({
-            index: 0,
-            routes: [{name: 'Home'}],
-          }),
-        1000,
-      );
-      dispatch(
-        modalConfig({
-          text1: 'Đăng nhập thành công',
-          text2: 'Chào mừng bạn đến với iFastBot',
-          visible: true,
-        }),
-      );
-      dispatch(
-        storeDataAuth({
-          loggedIn: true,
-          token: (data as any).jwt,
-          account: (data as any).user,
-          email: control._formValues.email,
-        }),
-      );
-    }
-  }, [data, isSuccess]);
+  // useEffect(() => {
+  //   if (data && isSuccess) {
+  //     setTimeout(
+  //       () =>
+  //         navigation.reset({
+  //           index: 0,
+  //           routes: [{name: 'Home'}],
+  //         }),
+  //       1000,
+  //     );
+  //     dispatch(
+  //       modalConfig({
+  //         text1: 'Đăng nhập thành công',
+  //         text2: 'Chào mừng bạn đến với iFastBot',
+  //         visible: true,
+  //       }),
+  //     );
+  //     dispatch(
+  //       storeDataAuth({
+  //         loggedIn: true,
+  //         token: (data as any).jwt,
+  //         account: (data as any).user,
+  //         email: control._formValues.email,
+  //       }),
+  //     );
+  //   }
+  // }, [data, isSuccess]);
 
   const handleRegister = () => {
     navigation.navigate('Register');
@@ -122,6 +141,7 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
                 label={t('email-address')}
                 placeholder={t('input-email')}
                 name="email"
+                disabled={isLoading}
                 errors={errors}
                 control={control}
                 marginTop={20 * scaleH}
@@ -135,6 +155,7 @@ const LoginScreen = ({navigation}: RootStackScreenProps<'Login'>) => {
                 label={t('password')}
                 placeholder={t('input-password')}
                 name="password"
+                disabled={isLoading}
                 errors={errors}
                 control={control}
                 marginTop={errors.email ? 4 * scaleH : 24 * scaleH}

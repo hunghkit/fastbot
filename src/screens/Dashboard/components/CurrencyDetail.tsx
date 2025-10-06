@@ -187,7 +187,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
         }}>
         <View>
           <Text font="bold" size={24} color="white">
-            {formatNumber(currencyDetail.price)}
+            {formatPrice(currencyDetail.price)}
           </Text>
         </View>
 
@@ -222,7 +222,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
             24h High
           </Text>
           <Text font="bold" size={14} color="white">
-            {formatNumber(currencyDetail.high24h)}
+            {formatPrice(currencyDetail.high24h)}
           </Text>
         </View>
 
@@ -231,7 +231,7 @@ const CurrencyDetail: React.FC<CurrencyDetailProps> = ({
             24h Low
           </Text>
           <Text font="bold" size={14} color="white">
-            {formatNumber(currencyDetail.low24h)}
+            {formatPrice(currencyDetail.low24h)}
           </Text>
         </View>
       </View>

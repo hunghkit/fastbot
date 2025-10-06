@@ -41,7 +41,12 @@ export const selectActiveExchanges = createSelector(
 
 export const selectActiveExchange = createSelector(
   [selectExchanges],
-  exchanges => exchanges?.filter(ex => ex.isActive)?.[0],
+  exchanges => exchanges?.filter(ex => ex.isDefault)?.[0],
+);
+
+export const selectDefaultExchange = createSelector(
+  [selectExchanges],
+  exchanges => exchanges?.find(ex => ex.isDefault) || null,
 );
 
 export const selectExchangeById = createSelector(
@@ -127,5 +132,40 @@ export const selectExchangeStats = createSelector(
       exchanges.length > 0
         ? Math.max(...exchanges.map(ex => new Date(ex.connectedAt).getTime()))
         : null,
+    totalTrades: exchanges.reduce((sum, ex) => sum + (ex.totalTrades || 0), 0),
+    totalVolume: exchanges.reduce((sum, ex) => sum + (ex.totalVolume || 0), 0),
+    exchangesWithNicknames: exchanges.filter(ex => ex.nickname).length,
+    defaultExchange: exchanges.find(ex => ex.isDefault) || null,
   }),
+);
+
+// Exchange performance selectors
+export const selectTopExchangesByVolume = createSelector(
+  [selectExchanges],
+  exchanges =>
+    exchanges
+      .filter(ex => ex.isActive)
+      .sort((a, b) => (b.totalVolume || 0) - (a.totalVolume || 0))
+      .slice(0, 5),
+);
+
+export const selectTopExchangesByTrades = createSelector(
+  [selectExchanges],
+  exchanges =>
+    exchanges
+      .filter(ex => ex.isActive)
+      .sort((a, b) => (b.totalTrades || 0) - (a.totalTrades || 0))
+      .slice(0, 5),
+);
+
+export const selectRecentlyUsedExchanges = createSelector(
+  [selectExchanges],
+  exchanges =>
+    exchanges
+      .filter(ex => ex.lastUsedAt)
+      .sort(
+        (a, b) =>
+          new Date(b.lastUsedAt!).getTime() - new Date(a.lastUsedAt!).getTime(),
+      )
+      .slice(0, 3),
 );

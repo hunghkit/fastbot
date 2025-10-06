@@ -13,6 +13,11 @@ export type ExchangeConnection = {
   lastValidation?: any;
   isValidating?: boolean;
   validationError?: string | null;
+  // Additional fields for better management
+  lastUsedAt?: string; // Last time this exchange was used
+  totalTrades?: number; // Total number of trades made with this exchange
+  totalVolume?: number; // Total trading volume
+  isDefault?: boolean; // Whether this is the default exchange
 };
 
 export type ExchangeState = {
@@ -20,6 +25,10 @@ export type ExchangeState = {
   selectedExchangeId: string | null;
   isValidating: boolean;
   validationError: string | null;
+  // Additional state for better management
+  lastSyncAt?: string; // Last time exchanges were synced
+  autoReconnect: boolean; // Whether to automatically reconnect failed exchanges
+  maxRetries: number; // Maximum number of retry attempts
 };
 
 type AddExchangePayload = {
@@ -27,6 +36,7 @@ type AddExchangePayload = {
   apiKey: string;
   apiSecretKey: string;
   password: string;
+  isDefault?: boolean;
 };
 
 type UpdateExchangePayload = {
@@ -37,7 +47,13 @@ type UpdateExchangePayload = {
 // Async thunk để validate exchange credentials với CCXT
 export const validateExchangeCredentials = createAsyncThunk(
   'exchange/validateCredentials',
-  async ({exchangeKey, apiKey, apiSecretKey, password}: AddExchangePayload) => {
+  async ({
+    exchangeKey,
+    apiKey,
+    apiSecretKey,
+    password,
+    isDefault,
+  }: AddExchangePayload) => {
     try {
       // Map exchange names to CCXT exchange keys
       const exchangeMap: {[key: string]: string} = {
@@ -76,7 +92,7 @@ export const validateExchangeCredentials = createAsyncThunk(
       accountInfo = {status: 'connected', message: 'Kết nối thành công'};
 
       // Generate unique ID for this exchange connection
-      const exchangeId = `${exchangeKey.toLowerCase()}_${Date.now()}`;
+      const exchangeId = `${exchangeKey.toLowerCase()}_${apiKey.toLowerCase()}`;
 
       return {
         id: exchangeId,
@@ -89,6 +105,9 @@ export const validateExchangeCredentials = createAsyncThunk(
           apiKey,
           apiSecretKey,
           password,
+        },
+        metadata: {
+          isDefault,
         },
       };
     } catch (error: any) {
@@ -105,12 +124,15 @@ const slice = createSlice({
     selectedExchangeId: null as string | null,
     isValidating: false,
     validationError: null as string | null,
+    lastSyncAt: null as string | null,
+    autoReconnect: true,
+    maxRetries: 3,
   } as ExchangeState,
   reducers: {
     addExchange: (state, {payload}: {payload: ExchangeConnection}) => {
       // Check if exchange with same name already exists
       const existingIndex = state.exchanges.findIndex(
-        ex => ex.exchangeName === payload.exchangeName,
+        ex => ex.id === payload.id,
       );
 
       if (existingIndex >= 0) {
@@ -155,6 +177,47 @@ const slice = createSlice({
       state.selectedExchangeId = null;
       state.validationError = null;
     },
+    setDefaultExchange: (state, {payload}: {payload: string}) => {
+      // Remove default flag from all exchanges
+      state.exchanges.forEach(ex => {
+        ex.isDefault = false;
+      });
+      // Set the specified exchange as default
+      const exchange = state.exchanges.find(ex => ex.id === payload);
+      if (exchange) {
+        exchange.isDefault = true;
+        state.selectedExchangeId = payload;
+      }
+    },
+    updateExchangeStats: (
+      state,
+      {
+        payload,
+      }: {
+        payload: {
+          exchangeId: string;
+          trades?: number;
+          volume?: number;
+        };
+      },
+    ) => {
+      const exchange = state.exchanges.find(ex => ex.id === payload.exchangeId);
+      if (exchange) {
+        if (payload.trades !== undefined) {
+          exchange.totalTrades = (exchange.totalTrades || 0) + payload.trades;
+        }
+        if (payload.volume !== undefined) {
+          exchange.totalVolume = (exchange.totalVolume || 0) + payload.volume;
+        }
+        exchange.lastUsedAt = new Date().toISOString();
+      }
+    },
+    syncExchanges: state => {
+      state.lastSyncAt = new Date().toISOString();
+    },
+    setAutoReconnect: (state, {payload}: {payload: boolean}) => {
+      state.autoReconnect = payload;
+    },
   },
   extraReducers: builder => {
     builder
@@ -166,6 +229,8 @@ const slice = createSlice({
         state.exchanges = state.exchanges || [];
         state.isValidating = false;
         state.validationError = null;
+
+        const hasDefault = state.exchanges.some(ex => ex.isDefault);
 
         // Create new exchange connection
         const newExchange: ExchangeConnection = {
@@ -180,11 +245,15 @@ const slice = createSlice({
           lastValidation: action.payload,
           isValidating: false,
           validationError: null,
+          isDefault: action.payload.metadata?.isDefault || !hasDefault,
+          lastUsedAt: new Date().toISOString(),
+          totalTrades: 0,
+          totalVolume: 0,
         };
 
         // Add or update exchange
         const existingIndex = state.exchanges?.findIndex(
-          ex => ex.exchangeName === newExchange.exchangeName,
+          ex => ex.id === newExchange.id,
         );
 
         if (existingIndex >= 0) {
@@ -212,6 +281,10 @@ export const {
   selectExchange,
   clearValidationError,
   clearAllExchanges,
+  setDefaultExchange,
+  updateExchangeStats,
+  syncExchanges,
+  setAutoReconnect,
 } = slice.actions;
 
 export default slice.reducer;

@@ -8,6 +8,10 @@ import {
   selectExchange,
   clearValidationError,
   clearAllExchanges,
+  setDefaultExchange,
+  updateExchangeStats,
+  syncExchanges,
+  setAutoReconnect,
 } from '../store/exchange';
 import {
   selectExchanges,
@@ -21,6 +25,10 @@ import {
   selectExchangeCredentials,
   selectConnectionStatus,
   selectExchangeStats,
+  selectDefaultExchange,
+  selectTopExchangesByVolume,
+  selectTopExchangesByTrades,
+  selectRecentlyUsedExchanges,
 } from '../store/exchange/selectors';
 
 export const useExchangeConnection = () => {
@@ -38,6 +46,10 @@ export const useExchangeConnection = () => {
   const credentials = useSelector(selectExchangeCredentials);
   const connectionStatus = useSelector(selectConnectionStatus);
   const stats = useSelector(selectExchangeStats);
+  const defaultExchange = useSelector(selectDefaultExchange);
+  const topExchangesByVolume = useSelector(selectTopExchangesByVolume);
+  const topExchangesByTrades = useSelector(selectTopExchangesByTrades);
+  const recentlyUsedExchanges = useSelector(selectRecentlyUsedExchanges);
 
   const connectExchange = useCallback(
     async ({
@@ -45,11 +57,13 @@ export const useExchangeConnection = () => {
       apiKey,
       apiSecretKey,
       password,
+      isDefault,
     }: {
       exchangeKey: string;
       apiKey: string;
       apiSecretKey: string;
       password: string;
+      isDefault?: boolean;
     }) => {
       try {
         const validationResult = await (dispatch as any)(
@@ -58,6 +72,7 @@ export const useExchangeConnection = () => {
             apiKey,
             apiSecretKey,
             password,
+            isDefault,
           }),
         ).unwrap();
 
@@ -97,6 +112,31 @@ export const useExchangeConnection = () => {
     dispatch(clearAllExchanges());
   }, [dispatch]);
 
+  const setDefaultExchangeConnection = useCallback(
+    (exchangeId: string) => {
+      dispatch(setDefaultExchange(exchangeId));
+    },
+    [dispatch],
+  );
+
+  const updateStats = useCallback(
+    (exchangeId: string, trades?: number, volume?: number) => {
+      dispatch(updateExchangeStats({exchangeId, trades, volume}));
+    },
+    [dispatch],
+  );
+
+  const syncAllExchanges = useCallback(() => {
+    dispatch(syncExchanges());
+  }, [dispatch]);
+
+  const toggleAutoReconnect = useCallback(
+    (enabled: boolean) => {
+      dispatch(setAutoReconnect(enabled));
+    },
+    [dispatch],
+  );
+
   return {
     // State
     exchanges,
@@ -110,6 +150,10 @@ export const useExchangeConnection = () => {
     credentials,
     connectionStatus,
     stats,
+    defaultExchange,
+    topExchangesByVolume,
+    topExchangesByTrades,
+    recentlyUsedExchanges,
 
     // Actions
     connectExchange,
@@ -117,5 +161,9 @@ export const useExchangeConnection = () => {
     selectExchange: selectExchangeConnection,
     clearError,
     clearAll,
+    setDefaultExchange: setDefaultExchangeConnection,
+    updateStats,
+    syncAllExchanges,
+    toggleAutoReconnect,
   };
 };

@@ -9,8 +9,11 @@ import CurrencyDetail from './components/CurrencyDetail';
 import PositionsContainer from './components/PositionsContainer';
 import {scaleH} from '../../utils/dimensions';
 import StockContainer from './components/StockContainer';
+import {useSelector} from 'react-redux';
+import {selectActiveExchange} from '../../store/exchange/selectors';
 
 const DashboardScreen = ({navigation}: any) => {
+  const activeExchange = useSelector(selectActiveExchange);
   const [showConnect, setShowConnect] = useState<boolean>(false);
   const [referesh, setRefresh] = useState<boolean>(false);
 
@@ -45,7 +48,7 @@ const DashboardScreen = ({navigation}: any) => {
           <ExchangeContainer setShowConnect={bl => setShowConnect(bl)} />
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
           <CurrencyDetail refresh={referesh} />
-          <PositionsContainer refresh={referesh} />
+          {!!activeExchange && <PositionsContainer refresh={referesh} />}
           <StockContainer referesh={referesh} />
         </ScrollView>
       </LayoutContainer>

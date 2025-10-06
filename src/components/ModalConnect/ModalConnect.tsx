@@ -94,6 +94,7 @@ const ModalConnect = memo((props: ModalItems) => {
         apiKey: data.api,
         apiSecretKey: data.apiSecret,
         password: data.password,
+        isDefault: false, // User can set this later
       });
 
       if (result.success) {
@@ -155,10 +156,6 @@ const ModalConnect = memo((props: ModalItems) => {
     translateXInput.value = withTiming(1000, {duration: 500});
     translateX.value = withTiming(0, {duration: 500});
   };
-
-  console.log({
-    isConnecting,
-  });
 
   return (
     <BottomSheet
@@ -362,7 +359,7 @@ const ModalConnect = memo((props: ModalItems) => {
                   style={[
                     styles.button,
                     {
-                      marginTop: errors.apiSecret ? 5 * scaleH : 24 * scaleH,
+                      marginTop: errors.description ? 5 * scaleH : 24 * scaleH,
                       opacity: isConnecting ? 0.7 : 1,
                     },
                   ]}
