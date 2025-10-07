@@ -13,6 +13,7 @@ import modalFail from './modalFail';
 import logged from './login';
 import ccxt from './ccxt';
 import botSettings from './botSettings';
+import multiExchangeData from './multiExchangeData';
 
 const reducers = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -26,6 +27,7 @@ const reducers = combineReducers({
   logged,
   ccxt,
   botSettings,
+  multiExchangeData,
 });
 
 const storage = new MMKV();
@@ -49,7 +51,15 @@ export type RootState = ReturnType<typeof store.getState>;
 const persistConfig = {
   key: 'root',
   storage: reduxStorage,
-  whitelist: ['auth', 'exchange', 'setting', 'logged', 'ccxt', 'botSettings'],
+  whitelist: [
+    'auth',
+    'exchange',
+    'setting',
+    'logged',
+    'ccxt',
+    'botSettings',
+    'multiExchangeData',
+  ],
 };
 
 const persistedReducer = persistReducer(persistConfig, reducers);

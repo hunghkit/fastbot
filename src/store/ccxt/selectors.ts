@@ -74,8 +74,8 @@ export const selectTickersByExchange = createSelector(
 export const selectBalanceByExchange = createSelector(
   [selectBalance, selectSelectedExchange],
   (balance, selectedExchange) => {
-    if (!selectedExchange) return {};
-    return balance[selectedExchange] || {};
+    if (!selectedExchange.apiKey) return {};
+    return balance[selectedExchange.apiKey] || {};
   },
 );
 

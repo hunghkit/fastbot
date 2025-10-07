@@ -109,6 +109,11 @@ const OrdersList: React.FC<OrdersListProps> = ({
             <Text size={14} color="white">
               {order.symbol}
             </Text>
+            {order.exchangeName && (
+              <Text size={12} color={COLORS.textDescription}>
+                {order.exchangeName}
+              </Text>
+            )}
           </View>
           <Text size={14} color="white" right>
             {formatDateTime(order.timestamp)}
@@ -124,17 +129,6 @@ const OrdersList: React.FC<OrdersListProps> = ({
             }}>
             <Text font="medium" size={12} color="white">
               {order.side.includes('sell') ? 'Close short' : 'Close long'}
-            </Text>
-          </View>
-          <View
-            style={{
-              backgroundColor: COLORS.warning,
-              paddingHorizontal: 8 * scaleH,
-              paddingVertical: 4 * scaleH,
-              borderRadius: 4 * scaleH,
-            }}>
-            <Text font="medium" size={12} color="white">
-              {order.leverage}x
             </Text>
           </View>
           <View

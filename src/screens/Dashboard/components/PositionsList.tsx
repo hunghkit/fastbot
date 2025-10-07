@@ -118,9 +118,16 @@ const PositionsList: React.FC<PositionsListProps> = ({
           alignItems: 'center',
           marginBottom: 12 * scaleH,
         }}>
-        <Text size={14} color="white">
-          {position.symbol}
-        </Text>
+        <View style={{flex: 1}}>
+          <Text size={14} color="white">
+            {position.symbol}
+          </Text>
+          {position.exchangeName && (
+            <Text size={12} color={COLORS.textDescription}>
+              {position.exchangeName}
+            </Text>
+          )}
+        </View>
         <View style={{flexDirection: 'row', gap: 8 * scaleH}}>
           <View
             style={{

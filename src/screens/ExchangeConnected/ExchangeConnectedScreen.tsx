@@ -16,39 +16,30 @@ import {scaleH} from '../../utils/dimensions';
 import {images} from '../../constants';
 import {
   selectExchanges,
-  selectSelectedExchange,
   selectHasExchanges,
   selectHasActiveExchanges,
   selectExchangeStats,
-  selectConnectionStatus,
 } from '../../store/exchange/selectors';
-import {
-  removeExchange,
-  selectExchange,
-  updateExchange,
-} from '../../store/exchange';
+import {removeExchange, selectExchange} from '../../store/exchange';
 import {useExchangeConnection} from '../../hooks/useExchangeConnection';
 import ExchangeList from '../../components/ExchangeList/ExchangeList';
 import ArrowLeft from '../../components/svg/ArrowLeft';
 import Reload from '../../components/svg/Reload';
 import ModalConnect from '../../components/ModalConnect/ModalConnect';
+import {useMultiExchangeData} from '../../hooks/useMultiExchangeData';
 
 const ExchangeConnectedScreen: React.FC = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const [showConnect, setShowConnect] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [loadingStates, setLoadingStates] = useState<{[key: string]: boolean}>(
-    {},
-  );
+  const {balances, positions, orders} = useMultiExchangeData();
 
   // Redux selectors
   const exchanges = useSelector(selectExchanges);
-  const selectedExchange = useSelector(selectSelectedExchange);
   const hasExchanges = useSelector(selectHasExchanges);
   const hasActiveExchanges = useSelector(selectHasActiveExchanges);
   const stats = useSelector(selectExchangeStats);
-  const connectionStatus = useSelector(selectConnectionStatus);
 
   const {connectExchange, disconnectExchange} = useExchangeConnection();
 
@@ -86,69 +77,6 @@ const ExchangeConnectedScreen: React.FC = () => {
     },
     [dispatch],
   );
-
-  const handleReconnect = useCallback(
-    async (exchange: any) => {
-      setLoadingStates(prev => ({...prev, [exchange.id]: true}));
-
-      try {
-        const result = await connectExchange({
-          exchangeKey: exchange.exchangeKey,
-          apiKey: exchange.apiKey,
-          apiSecretKey: exchange.apiSecretKey,
-          password: exchange.password,
-        });
-
-        if (result.success) {
-          dispatch(
-            updateExchange({
-              id: exchange.id,
-              updates: {
-                isActive: true,
-                lastValidation: result.data,
-                validationError: null,
-              },
-            }),
-          );
-        } else {
-          dispatch(
-            updateExchange({
-              id: exchange.id,
-              updates: {
-                isActive: false,
-                validationError: result.error,
-              },
-            }),
-          );
-        }
-      } catch (error: any) {
-        dispatch(
-          updateExchange({
-            id: exchange.id,
-            updates: {
-              isActive: false,
-              validationError: error.message,
-            },
-          }),
-        );
-      } finally {
-        setLoadingStates(prev => ({...prev, [exchange.id]: false}));
-      }
-    },
-    [connectExchange, dispatch],
-  );
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '';
-    const date = new Date(dateString);
-    return date.toLocaleDateString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
 
   const getStatusColor = (isActive: boolean) => {
     return isActive ? COLORS.textGreen : COLORS.warning;
@@ -199,6 +127,15 @@ const ExchangeConnectedScreen: React.FC = () => {
       </LayoutContainer>
     );
   }
+
+  const _exchanges = [...exchanges].map(exchange => {
+    return {
+      ...exchange,
+      balances: balances[exchange.apiKey],
+      positions: positions[exchange.apiKey],
+      orders: orders[exchange.apiKey],
+    };
+  });
 
   return (
     <LayoutContainer>
@@ -328,13 +265,14 @@ const ExchangeConnectedScreen: React.FC = () => {
         {/* Exchange List */}
         <View style={{paddingHorizontal: 16 * scaleH, flex: 1}}>
           <Text font="bold" size={16} color="white" marginBottom={12}>
-            Danh sách Exchange ({exchanges.length})
+            Quản lý Exchange ({exchanges.length})
           </Text>
 
           <ExchangeList
             onExchangeSelect={handleSelectExchange}
             showActions={true}
             compact={false}
+            exchanges={_exchanges}
           />
         </View>
       </ScrollView>

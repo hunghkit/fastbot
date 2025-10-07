@@ -22,6 +22,7 @@ export type RootStackParamList = {
   AllOrders: undefined;
   CurrencyDetailScreen: {symbol: string};
   ExchangeConnected: undefined;
+  ExchangeDataDetail: {dataType: 'balance' | 'positions' | 'orders'};
 };
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =

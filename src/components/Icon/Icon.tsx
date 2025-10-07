@@ -94,7 +94,8 @@ import {
   Coins,
   Bitcoin,
   Ethereum,
-  List,
+  Pencil,
+  PencilOff,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -189,7 +190,8 @@ export type IconName =
   | 'coins'
   | 'bitcoin'
   | 'ethereum'
-  | 'list';
+  | 'pencil-off'
+  | 'pencil';
 
 // Icon mapping
 const iconMap: Record<IconName, LucideIcon> = {
@@ -282,7 +284,8 @@ const iconMap: Record<IconName, LucideIcon> = {
   coins: Coins,
   bitcoin: Bitcoin,
   ethereum: Ethereum,
-  list: List,
+  pencil: Pencil,
+  'pencil-off': PencilOff,
 };
 
 export interface IconProps {

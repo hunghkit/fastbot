@@ -45,6 +45,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   navigation,
   route,
 }) => {
+  const [editMode, setEditMode] = useState<boolean>(false);
   const {symbol = 'BTCUSDT', ticker} = route.params || {};
   const {currencyDetail, loading, loadCurrencyDetail} = useCCXTCurrencyDetail();
   const {
@@ -108,8 +109,12 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     const slRatio = orderForm.riskPerTrade || 3;
 
     return {
-      slLong: parseFloat(orderForm.price || '0') * (1 - slRatio / 100),
-      slShort: parseFloat(orderForm.price || '0') * (1 + slRatio / 100),
+      slLong: editMode
+        ? parseFloat(orderForm.stopLossPrice || '0')
+        : parseFloat(orderForm.price || '0') * (1 - slRatio / 100),
+      slShort: editMode
+        ? parseFloat(orderForm.stopLossPrice || '0')
+        : parseFloat(orderForm.price || '0') * (1 + slRatio / 100),
     };
   };
 
@@ -365,7 +370,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   // Set current market price when switching to limit order
   // Apply risk management settings to order form
   useEffect(() => {
-    if (currencyDetail && orderForm.amount) {
+    if (currencyDetail && orderForm.amount && !editMode) {
       const amount = parseFloat(orderForm.amount);
       if (amount > 0) {
         // Calculate stop loss based on risk per trade
@@ -383,6 +388,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     riskManagement.riskPerTrade,
     riskManagement.riskRewardRatio,
     orderType,
+    editMode,
   ]);
 
   // Apply volume settings from BotSettings
@@ -655,40 +661,9 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                       borderRadius: 3 * scaleH,
                     }}>
                     <Text font="medium" size={10} color="white">
-                      {orderForm.marginMode === 'cross' ? 'Cross' : 'Isolated'}
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={{
-                      backgroundColor: COLORS.buttonColor,
-                      paddingHorizontal: 6 * scaleH,
-                      paddingVertical: 4 * scaleH,
-                      borderRadius: 3 * scaleH,
-                    }}>
-                    <Text font="medium" size={10} color="white">
                       {orderForm.leverage}x
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity
-                    style={{
-                      backgroundColor: COLORS.inputPlaceHolder,
-                      paddingHorizontal: 6 * scaleH,
-                      paddingVertical: 4 * scaleH,
-                      borderRadius: 3 * scaleH,
-                    }}>
-                    <Text font="medium" size={12} color="white">
-                      S
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Order Type Selection */}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    gap: 4 * scaleH,
-                    marginBottom: 8 * scaleH,
-                  }}>
                   <TouchableOpacity
                     onPress={() => setOrderType('market')}
                     style={{
@@ -724,8 +699,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                     </Text>
                   </TouchableOpacity>
                 </View>
-
-                {/* Price Input */}
                 {orderType === 'limit' && (
                   <View
                     style={{
@@ -768,8 +741,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                     />
                   </View>
                 )}
-
-                {/* Amount Input */}
                 <View
                   style={{
                     backgroundColor: COLORS.inputPlaceHolder,
@@ -837,6 +808,15 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                       style={{marginLeft: 4 * scaleH}}>
                       Stop Loss: R:R=1:{tpLevels.length}
                     </Text>
+                    <View style={{flex: 1, alignItems: 'flex-end'}}>
+                      <TouchableOpacity onPress={() => setEditMode(!editMode)}>
+                        <Icon
+                          name={editMode ? 'pencil' : 'pencil-off'}
+                          size={10}
+                          color={COLORS.textDescription}
+                        />
+                      </TouchableOpacity>
+                    </View>
                   </View>
                   <TextInput
                     style={{
@@ -844,6 +824,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                       fontSize: 12,
                       fontFamily: 'System',
                     }}
+                    editable={editMode}
                     placeholder="Nhập giá trị USDT"
                     placeholderTextColor={COLORS.textDescription}
                     value={orderForm.stopLossPrice}

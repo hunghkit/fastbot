@@ -53,6 +53,7 @@ import {
 } from './selectors';
 import ccxt from 'ccxt';
 import {selectActiveExchange} from '../exchange/selectors';
+import {selectMultiExchangeBalances} from '../multiExchangeData/selectors';
 
 const defaultOptions = {
   market: 'swap',
@@ -74,12 +75,14 @@ export const useActiveExchange = () => {
 export const useCCXT = () => {
   const dispatch = useDispatch();
   const activeExchange = useActiveExchange();
+
+  console.log('activeExchange:', activeExchange);
   // Selectors
   const exchanges = useSelector(selectExchanges);
   const selectedExchange = useSelector(selectSelectedExchange);
   const markets = useSelector(selectMarketsByExchange);
   const tickers = useSelector(selectTickersByExchange);
-  const balance = useSelector(selectBalanceByExchange);
+  const balances = useSelector(selectMultiExchangeBalances);
   const exchangeInfo = useSelector(selectExchangeInfo);
   const loading = useSelector(selectBalanceLoading);
   const error = useSelector(selectError);
@@ -141,7 +144,7 @@ export const useCCXT = () => {
     selectedExchange,
     markets,
     tickers,
-    balance,
+    balance: balances[activeExchange?.apiKey || ''],
     exchangeInfo,
 
     // Loading states

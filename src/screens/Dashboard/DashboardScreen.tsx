@@ -1,5 +1,5 @@
 import {ScrollView, RefreshControl} from 'react-native';
-import React, {useState, memo} from 'react';
+import React, {useState, memo, useCallback} from 'react';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
 import ModalConnect from '../../components/ModalConnect/ModalConnect';
 import ButtonContainer from './components/ButtonContainer';
@@ -7,49 +7,75 @@ import ExchangeContainer from './components/ExchangeContainer';
 import TopContainer from './components/TopContainer';
 import CurrencyDetail from './components/CurrencyDetail';
 import PositionsContainer from './components/PositionsContainer';
+import MultiExchangeRefreshIndicator from '../../components/MultiExchangeRefreshIndicator/MultiExchangeRefreshIndicator';
+import MultiExchangeRefreshButton from '../../components/MultiExchangeRefreshButton/MultiExchangeRefreshButton';
+import AutoRefresh from '../../components/AutoRefresh/AutoRefresh';
 import {scaleH} from '../../utils/dimensions';
 import StockContainer from './components/StockContainer';
 import {useSelector} from 'react-redux';
-import {selectActiveExchange} from '../../store/exchange/selectors';
+import {
+  selectActiveExchange,
+  selectActiveExchanges,
+} from '../../store/exchange/selectors';
+import {useMultiExchangeData} from '../../hooks/useMultiExchangeData';
 
 const DashboardScreen = ({navigation}: any) => {
   const activeExchange = useSelector(selectActiveExchange);
+  const activeExchanges = useSelector(selectActiveExchanges);
   const [showConnect, setShowConnect] = useState<boolean>(false);
   const [referesh, setRefresh] = useState<boolean>(false);
 
-  const onRefresh = React.useCallback(() => {
+  // Multi-exchange data hook
+  const {
+    fetchAllData,
+    loading: multiExchangeLoading,
+    errors: multiExchangeErrors,
+  } = useMultiExchangeData();
+
+  const onRefresh = useCallback(async () => {
     setRefresh(true);
-    setTimeout(() => {
+
+    try {
+      // Refresh multi-exchange data if there are active exchanges
+      if (activeExchanges.length > 0) {
+        await fetchAllData();
+      }
+
+      // Add a small delay to show refresh animation
+      setTimeout(() => {
+        setRefresh(false);
+      }, 1000);
+    } catch (error) {
+      console.error('Error refreshing multi-exchange data:', error);
       setRefresh(false);
-    }, 1000);
-  }, []);
+    }
+  }, [activeExchanges.length, fetchAllData]);
 
   return (
     <>
       <LayoutContainer noBottomSafeArea>
         <TopContainer />
+        <AutoRefresh
+          interval={30000} // 30 seconds
+          enabled={activeExchanges.length > 0}
+          onRefresh={() => console.log('Auto refresh completed')}
+        />
         <ScrollView
-          bounces={false}
           style={{paddingHorizontal: 16 * scaleH}}
-          showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
-              colors={['transparent']}
-              style={{backgroundColor: 'transparent', display: 'none'}}
-              progressBackgroundColor="transparent"
               refreshing={referesh}
               onRefresh={onRefresh}
-              progressViewOffset={-200}
-              title=" "
-              titleColor="transparent"
-              tintColor="transparent"
+              titleColor={
+                activeExchanges.length > 0 ? '#007AFF' : 'transparent'
+              }
+              tintColor={activeExchanges.length > 0 ? '#007AFF' : 'transparent'}
             />
           }>
           <ExchangeContainer setShowConnect={bl => setShowConnect(bl)} />
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
+          <PositionsContainer limit={1} />
           <CurrencyDetail refresh={referesh} />
-          {!!activeExchange && <PositionsContainer refresh={referesh} />}
-          <StockContainer referesh={referesh} />
         </ScrollView>
       </LayoutContainer>
       <ModalConnect

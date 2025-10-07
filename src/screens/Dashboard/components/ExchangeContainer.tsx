@@ -27,7 +27,6 @@ const ExchangeContainer: React.FC<ExchangeProps> = ({setShowConnect}) => {
   // Exchange state from Redux
   const exchanges = useSelector(selectExchanges);
   const hasActiveExchanges = useSelector(selectHasActiveExchanges);
-  const activeExchange = useSelector(selectActiveExchange);
 
   const handleExchangePress = () => {
     if (hasActiveExchanges) {

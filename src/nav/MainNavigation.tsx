@@ -22,6 +22,7 @@ import AllPositionsScreen from '../screens/AllPositions/AllPositionsScreen';
 import AllOrdersScreen from '../screens/AllOrders/AllOrdersScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import ExchangeConnectedScreen from '../screens/ExchangeConnected/ExchangeConnectedScreen';
+import ExchangeDataDetailScreen from '../screens/ExchangeDataDetail/ExchangeDataDetailScreen';
 
 const optionNavigator: StackNavigationOptions = {
   headerShown: false,
@@ -60,6 +61,10 @@ const MainNavigation = () => {
         <MainStack.Screen
           name="ExchangeConnected"
           component={ExchangeConnectedScreen}
+        />
+        <MainStack.Screen
+          name="ExchangeDataDetail"
+          component={ExchangeDataDetailScreen}
         />
         <MainStack.Screen name="Register" component={RegisterScreen} />
         <MainStack.Screen name="EmailOtpVerify" component={EmailVerifyScreen} />

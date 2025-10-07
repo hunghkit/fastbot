@@ -28,24 +28,23 @@ import AlertCircle from '../svg/AlertCircle';
 import Edit from '../svg/Edit';
 import Star from '../svg/Star';
 import StarFilled from '../svg/StarFilled';
+import {ExchangeConnection} from '../../store/exchange';
 
 interface ExchangeListProps {
   onExchangeSelect?: (exchangeId: string) => void;
   showActions?: boolean;
   compact?: boolean;
+  exchanges: ExchangeConnection[];
 }
 
 const ExchangeList: React.FC<ExchangeListProps> = ({
   onExchangeSelect,
   showActions = true,
   compact = false,
+  exchanges,
 }) => {
   const dispatch = useDispatch();
-  const exchanges = useSelector(selectExchanges);
   const selectedExchange = useSelector(selectSelectedExchange);
-  const stats = useSelector(selectExchangeStats);
-  const {connectExchange, updateStats} = useExchangeConnection();
-
   const [editingExchange, setEditingExchange] = useState<any>(null);
   const [editModalVisible, setEditModalVisible] = useState(false);
 
@@ -195,46 +194,87 @@ const ExchangeList: React.FC<ExchangeListProps> = ({
 
           {/* Exchange Details */}
           {!compact && (
-            <View style={{marginBottom: 12 * scaleH}}>
-              <View style={{marginBottom: 6 * scaleH}}>
-                <Text color={COLORS.textDescription} size={12}>
-                  API Key
-                </Text>
-                <Text color="white" size={14} font="medium">
-                  {exchange.apiKey
-                    ? `${exchange.apiKey.slice(0, 12)}...`
-                    : 'N/A'}
-                </Text>
-              </View>
-
-              <View style={{marginBottom: 6 * scaleH}}>
-                <Text color={COLORS.textDescription} size={12}>
-                  Kết nối lúc
-                </Text>
-                <Text color="white" size={14} font="medium">
-                  {formatDate(exchange.connectedAt)}
-                </Text>
-              </View>
-
-              {!!(exchange.totalTrades || exchange.totalVolume) && (
+            <>
+              <View
+                style={{
+                  marginBottom: 12 * scaleH,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                }}>
                 <View style={{marginBottom: 6 * scaleH}}>
                   <Text color={COLORS.textDescription} size={12}>
-                    Thống kê
+                    API Key
                   </Text>
                   <Text color="white" size={14} font="medium">
-                    {exchange.totalTrades || 0} giao dịch •{' '}
-                    {exchange.totalVolume || 0} volume
+                    {exchange.apiKey
+                      ? `${exchange.apiKey.slice(0, 12)}...`
+                      : 'N/A'}
                   </Text>
                 </View>
-              )}
-
-              {exchange.validationError && (
                 <View style={{marginBottom: 6 * scaleH}}>
-                  <Text color={COLORS.warning} size={12}>
-                    Lỗi: {exchange.validationError}
+                  <Text color={COLORS.textDescription} size={12}>
+                    Kết nối lúc
+                  </Text>
+                  <Text color="white" size={14} font="medium">
+                    {formatDate(exchange.connectedAt)}
                   </Text>
                 </View>
-              )}
+                {!!(exchange.totalTrades || exchange.totalVolume) && (
+                  <View style={{marginBottom: 6 * scaleH}}>
+                    <Text color={COLORS.textDescription} size={12}>
+                      Thống kê
+                    </Text>
+                    <Text color="white" size={14} font="medium">
+                      {exchange.totalTrades || 0} giao dịch •{' '}
+                      {exchange.totalVolume || 0} volume
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <View
+                style={{
+                  marginBottom: 12 * scaleH,
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                }}>
+                <View style={{marginBottom: 6 * scaleH}}>
+                  <Text color={COLORS.textDescription} size={12}>
+                    Số dư
+                  </Text>
+                  <Text color="white" size={14} font="medium">
+                    {exchange.balances?.USDT?.free?.toFixed(2) || 0}/
+                  </Text>
+                  <Text color="white" size={14} font="medium">
+                    {exchange.balances?.USDT?.total?.toFixed(2) || 0}
+                  </Text>
+                </View>
+                <View style={{marginBottom: 6 * scaleH}}>
+                  <Text color={COLORS.textDescription} size={12}>
+                    Số lệnh
+                  </Text>
+                  <Text color="white" size={14} font="medium">
+                    {exchange.orders?.length || 0}/
+                    {exchange.orders?.length || 0}
+                  </Text>
+                </View>
+                <View style={{marginBottom: 6 * scaleH}}>
+                  <Text color={COLORS.textDescription} size={12}>
+                    Số vị thế
+                  </Text>
+                  <Text color="white" size={14} font="medium">
+                    {exchange.positions?.length || 0}
+                  </Text>
+                </View>
+              </View>
+            </>
+          )}
+
+          {!!exchange.validationError && (
+            <View style={{marginBottom: 6 * scaleH}}>
+              <Text color={COLORS.warning} size={12}>
+                Lỗi: {exchange.validationError}
+              </Text>
             </View>
           )}
 
