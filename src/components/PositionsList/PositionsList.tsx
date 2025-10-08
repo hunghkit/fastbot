@@ -5,13 +5,17 @@ import {
   TouchableOpacity,
   RefreshControl,
   FlatList,
+  ActivityIndicator,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import Text from '../Text/Text';
 import {COLORS} from '../../constants/theme';
 import {scaleH} from '../../utils/dimensions';
 import {useMultiExchangeData} from '../../hooks/useMultiExchangeData';
-import {selectActiveExchanges} from '../../store/exchange/selectors';
+import {
+  selectActiveExchanges,
+  selectSelectedExchange,
+} from '../../store/exchange/selectors';
 import Reload from '../svg/Reload';
 import CheckCircle from '../svg/CheckCircle';
 import AlertCircle from '../svg/AlertCircle';
@@ -27,11 +31,17 @@ const PositionsList: React.FC<PositionsListProps> = ({
   showExchangeName = true,
   compact = false,
 }) => {
+  const [showCurrent, setShowCurrent] = useState(true);
   const {positions, totalPositions, loading, errors, fetchAllData} =
     useMultiExchangeData();
 
   const activeExchanges = useSelector(selectActiveExchanges);
+  const selectedExchange = useSelector(selectSelectedExchange);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Load more states
+  const [displayedItems, setDisplayedItems] = useState(10);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     if (activeExchanges.length > 0) {
@@ -41,6 +51,7 @@ const PositionsList: React.FC<PositionsListProps> = ({
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    setDisplayedItems(10); // Reset to default
     try {
       await fetchAllData();
     } catch (error) {
@@ -49,6 +60,17 @@ const PositionsList: React.FC<PositionsListProps> = ({
       setRefreshing(false);
     }
   }, [fetchAllData]);
+
+  const loadMore = useCallback(() => {
+    if (loadingMore) return;
+
+    setLoadingMore(true);
+    // Simulate loading delay
+    setTimeout(() => {
+      setDisplayedItems(prev => prev + 10);
+      setLoadingMore(false);
+    }, 500);
+  }, [loadingMore]);
 
   const formatNumber = (num: number, decimals: number = 2) => {
     return num.toFixed(decimals);
@@ -78,7 +100,7 @@ const PositionsList: React.FC<PositionsListProps> = ({
     return side === 'long' ? '📈' : '📉';
   };
 
-  // Flatten all positions for display
+  // Flatten positions for display (only default exchange)
   const allPositions = React.useMemo(() => {
     const positionList: Array<{
       exchangeKey: string;
@@ -89,7 +111,11 @@ const PositionsList: React.FC<PositionsListProps> = ({
 
     Object.entries(positions).forEach(([apiKey, exchangePositions]) => {
       const exchange = activeExchanges.find(ex => ex.apiKey === apiKey);
-      if (exchange) {
+      // Only show positions from the selected/default exchange
+      if (
+        exchange &&
+        (!showCurrent || (showCurrent && exchange.id === selectedExchange?.id))
+      ) {
         exchangePositions.forEach(position => {
           if (position.size > 0) {
             positionList.push({
@@ -106,7 +132,11 @@ const PositionsList: React.FC<PositionsListProps> = ({
     return positionList.sort(
       (a, b) => b.position.unrealizedPnl - a.position.unrealizedPnl,
     );
-  }, [positions, activeExchanges]);
+  }, [positions, activeExchanges, selectedExchange?.id, showCurrent]);
+
+  // Get displayed positions
+  const displayedPositions = allPositions.slice(0, displayedItems);
+  const hasMore = displayedItems < allPositions.length;
 
   const renderPositionItem = ({item}: {item: any}) => {
     const {position, exchangeName, apiKey} = item;
@@ -251,6 +281,29 @@ const PositionsList: React.FC<PositionsListProps> = ({
     );
   };
 
+  const renderLoadMoreButton = () => {
+    if (!hasMore) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={loadMore}
+        disabled={loadingMore}
+        style={{
+          flexDirection: 'row',
+          padding: 16 * scaleH,
+          marginVertical: 8 * scaleH,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {loadingMore && <ActivityIndicator size="small" color={COLORS.text} />}
+        <Text color={COLORS.text} size={16} font="medium">
+          Tải thêm {Math.min(10, allPositions.length - displayedItems)} mục (
+          {allPositions.length - displayedItems} còn lại)
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
   if (activeExchanges.length === 0) {
     return (
       <View
@@ -272,7 +325,7 @@ const PositionsList: React.FC<PositionsListProps> = ({
       {/* Positions List */}
       <View style={{paddingHorizontal: 16 * scaleH}}>
         <FlatList
-          data={allPositions}
+          data={displayedPositions}
           renderItem={renderPositionItem}
           keyExtractor={(item, index) =>
             `${item.apiKey}_${item.position.id}_${index}`
@@ -295,7 +348,7 @@ const PositionsList: React.FC<PositionsListProps> = ({
                     marginBottom: 12 * scaleH,
                   }}>
                   <Text font="bold" size={18} color="white">
-                    Tổng Positions
+                    Tổng vị thế
                   </Text>
                   <TouchableOpacity onPress={onRefresh}>
                     <Reload loading={refreshing} />
@@ -309,7 +362,7 @@ const PositionsList: React.FC<PositionsListProps> = ({
                     marginBottom: 8 * scaleH,
                   }}>
                   <Text color={COLORS.textDescription} size={14}>
-                    Tổng số positions:
+                    Tổng số vị thế:
                   </Text>
                   <Text color="white" size={14} font="medium">
                     {totalPositions}
@@ -322,18 +375,56 @@ const PositionsList: React.FC<PositionsListProps> = ({
                     justifyContent: 'space-between',
                   }}>
                   <Text color={COLORS.textDescription} size={14}>
-                    Positions đang mở:
+                    Vị thế hiển thị:
                   </Text>
                   <Text color="white" size={14} font="medium">
-                    {allPositions.length}
+                    {displayedPositions.length}/{allPositions.length}
                   </Text>
                 </View>
               </View>
-              <Text font="bold" size={16} color="white" marginBottom={12}>
-                Danh sách Positions ({allPositions.length})
-              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                }}>
+                <Text font="bold" size={16} color="white" marginBottom={12}>
+                  Danh sách vị thế ({displayedPositions.length}/
+                  {allPositions.length})
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setShowCurrent(!showCurrent)}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                  }}>
+                  <Text color="white" size={14} font="medium">
+                    Sàn mặc định
+                  </Text>
+                  <View
+                    style={{
+                      width: 16 * scaleH,
+                      height: 16 * scaleH,
+                      borderRadius: 3 * scaleH,
+                      borderWidth: 1,
+                      borderColor: COLORS.inputPlaceHolder,
+                      backgroundColor: showCurrent
+                        ? COLORS.buttonColor
+                        : 'transparent',
+                      marginLeft: 8 * scaleH,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    {showCurrent && (
+                      <Text color="white" size={10} font="bold">
+                        ✓
+                      </Text>
+                    )}
+                  </View>
+                </TouchableOpacity>
+              </View>
             </>
           }
+          ListFooterComponent={renderLoadMoreButton}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}

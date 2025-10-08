@@ -2,7 +2,7 @@ export const COLORS = {
   darkerColor: 'rgba(16, 39, 29, 1)',
   darkColor: 'rgba(23, 57, 42, 1)',
   ligherColor: 'rgba(16, 39, 29, 0.6)',
-  primaryColor: 'rgba(0, 255, 149, 1)',
+  primaryColor: 'rgba(5, 118, 70, 1)',
   buttonColor: 'rgba(5, 118, 70, 1)',
   border: 'rgba(51, 143, 105, 1)',
   borderFocus: 'rgba(0, 255, 41, 1)',

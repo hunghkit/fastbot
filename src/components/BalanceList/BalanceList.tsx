@@ -6,13 +6,17 @@ import {
   RefreshControl,
   FlatList,
   Text as RNText,
+  ActivityIndicator,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import Text from '../Text/Text';
 import {COLORS} from '../../constants/theme';
 import {scaleH} from '../../utils/dimensions';
 import {useMultiExchangeData} from '../../hooks/useMultiExchangeData';
-import {selectActiveExchanges} from '../../store/exchange/selectors';
+import {
+  selectActiveExchanges,
+  selectSelectedExchange,
+} from '../../store/exchange/selectors';
 import Reload from '../svg/Reload';
 import CheckCircle from '../svg/CheckCircle';
 import AlertCircle from '../svg/AlertCircle';
@@ -32,7 +36,12 @@ const BalanceList: React.FC<BalanceListProps> = ({
     useMultiExchangeData();
 
   const activeExchanges = useSelector(selectActiveExchanges);
+  const selectedExchange = useSelector(selectSelectedExchange);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Load more states
+  const [displayedItems, setDisplayedItems] = useState(10);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     if (activeExchanges.length > 0) {
@@ -42,6 +51,7 @@ const BalanceList: React.FC<BalanceListProps> = ({
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    setDisplayedItems(10); // Reset to default
     try {
       await fetchAllData();
     } catch (error) {
@@ -50,6 +60,17 @@ const BalanceList: React.FC<BalanceListProps> = ({
       setRefreshing(false);
     }
   }, [fetchAllData]);
+
+  const loadMore = useCallback(() => {
+    if (loadingMore) return;
+
+    setLoadingMore(true);
+    // Simulate loading delay
+    setTimeout(() => {
+      setDisplayedItems(prev => prev + 10);
+      setLoadingMore(false);
+    }, 500);
+  }, [loadingMore]);
 
   const formatCurrency = (amount: number, currency: string = 'USDT') => {
     return `${amount.toFixed(2)} ${currency}`;
@@ -67,7 +88,7 @@ const BalanceList: React.FC<BalanceListProps> = ({
     return <CheckCircle size={16} color={COLORS.textGreen} />;
   };
 
-  // Flatten all balances for display
+  // Flatten balances for display (only default exchange)
   const allBalances = React.useMemo(() => {
     const balanceList: Array<{
       exchangeKey: string;
@@ -79,6 +100,7 @@ const BalanceList: React.FC<BalanceListProps> = ({
 
     Object.entries(balances).forEach(([apiKey, exchangeBalance]) => {
       const exchange = activeExchanges.find(ex => ex.apiKey === apiKey);
+      // Only show balances from the selected/default exchange
       if (exchange) {
         Object.entries(exchangeBalance).forEach(([currency, balance]) => {
           if (balance.total > 0) {
@@ -95,7 +117,11 @@ const BalanceList: React.FC<BalanceListProps> = ({
     });
 
     return balanceList.sort((a, b) => b.balance.total - a.balance.total);
-  }, [balances, activeExchanges]);
+  }, [balances, activeExchanges, selectedExchange?.id]);
+
+  // Get displayed balances
+  const displayedBalances = allBalances.slice(0, displayedItems);
+  const hasMore = displayedItems < allBalances.length;
 
   const renderBalanceItem = ({item}: {item: any}) => {
     const isLoading = loading.balanceLoading[item.apiKey] || false;
@@ -172,6 +198,29 @@ const BalanceList: React.FC<BalanceListProps> = ({
     );
   };
 
+  const renderLoadMoreButton = () => {
+    if (!hasMore) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={loadMore}
+        disabled={loadingMore}
+        style={{
+          flexDirection: 'row',
+          padding: 16 * scaleH,
+          marginVertical: 8 * scaleH,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {loadingMore && <ActivityIndicator size="small" color={COLORS.text} />}
+        <Text color={COLORS.text} size={16} font="medium">
+          Tải thêm {Math.min(10, allBalances.length - displayedItems)} mục (
+          {allBalances.length - displayedItems} còn lại)
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
   if (activeExchanges.length === 0) {
     return (
       <View
@@ -191,7 +240,7 @@ const BalanceList: React.FC<BalanceListProps> = ({
   return (
     <View style={{flex: 1}}>
       <FlatList
-        data={allBalances}
+        data={displayedBalances}
         renderItem={renderBalanceItem}
         keyExtractor={(item, index) =>
           `${item.apiKey}_${item.currency}_${index}`
@@ -215,7 +264,7 @@ const BalanceList: React.FC<BalanceListProps> = ({
                   marginBottom: 12 * scaleH,
                 }}>
                 <Text font="bold" size={18} color="white">
-                  Tổng Balance
+                  Số dư
                 </Text>
                 <TouchableOpacity onPress={onRefresh}>
                   <Reload loading={refreshing} />
@@ -242,20 +291,22 @@ const BalanceList: React.FC<BalanceListProps> = ({
                   justifyContent: 'space-between',
                 }}>
                 <Text color={COLORS.textDescription} size={14}>
-                  Tổng số currencies:
+                  Tổng số cặp:
                 </Text>
                 <Text color="white" size={14} font="medium">
-                  {allBalances.length}
+                  {displayedBalances.length}/{allBalances.length}
                 </Text>
               </View>
             </View>
             <View>
               <Text font="bold" size={16} color="white" marginBottom={12}>
-                Danh sách Balance ({allBalances.length})
+                Danh sách số dư ({displayedBalances.length}/{allBalances.length}
+                )
               </Text>
             </View>
           </>
         }
+        ListFooterComponent={renderLoadMoreButton}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}

@@ -13,8 +13,6 @@ import {
 import Reload from '../../../components/svg/Reload';
 import PositionsList from './PositionsList';
 import OrdersList from './OrdersList';
-import ExchangeFilter from '../../../components/ExchangeFilter/ExchangeFilter';
-import ExchangeFilterSummary from '../../../components/ExchangeFilterSummary/ExchangeFilterSummary';
 
 type PositionsProps = {
   limit?: number;
@@ -44,12 +42,15 @@ const PositionsContainer: React.FC<PositionsProps> = ({limit = 1}) => {
   const activeExchanges = useSelector(selectActiveExchanges);
   const selectedExchange = useSelector(selectSelectedExchange);
 
-  // Initialize selected exchanges with all exchanges on mount
+  // Initialize selected exchanges with default exchange only
   React.useEffect(() => {
     if (activeExchanges.length > 0 && selectedExchanges.length === 0) {
-      setSelectedExchanges(activeExchanges.map(ex => ex.id));
+      // Only select the default exchange
+      if (selectedExchange?.id) {
+        setSelectedExchanges([selectedExchange.id]);
+      }
     }
-  }, [activeExchanges.length]);
+  }, [activeExchanges.length, selectedExchange?.id]);
 
   // Flatten positions from selected exchanges only
   const allPositions = React.useMemo(() => {
@@ -189,71 +190,6 @@ const PositionsContainer: React.FC<PositionsProps> = ({limit = 1}) => {
         font="bold">
         Futures
       </Text>
-      {/* Exchange Filter */}
-      {activeExchanges.length > 0 && (
-        <ExchangeFilter
-          selectedExchanges={selectedExchanges}
-          onExchangeToggle={handleExchangeToggle}
-          onSelectAll={handleSelectAll}
-          onSelectNone={handleSelectNone}
-          onSelectDefault={handleSelectDefault}
-          compact={true}
-        />
-      )}
-
-      {/* Multi-Exchange Summary */}
-      {activeExchanges.length > 0 && (
-        <View
-          style={{
-            backgroundColor: COLORS.darkerColor,
-            borderRadius: 12 * scaleH,
-            padding: 16 * scaleH,
-            marginBottom: 16 * scaleH,
-          }}>
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 12 * scaleH,
-            }}>
-            <Text font="bold" size={16} color="white">
-              Tổng quan Multi-Exchange
-            </Text>
-            <Text size={12} color={COLORS.textDescription}>
-              {selectedExchanges.length}/{activeExchanges.length} exchanges
-            </Text>
-          </View>
-
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              marginBottom: 8 * scaleH,
-            }}>
-            <Text color={COLORS.textDescription} size={14}>
-              Positions đã lọc:
-            </Text>
-            <Text color="white" size={14} font="medium">
-              {allPositions.length}
-            </Text>
-          </View>
-
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-            }}>
-            <Text color={COLORS.textDescription} size={14}>
-              Orders đã lọc:
-            </Text>
-            <Text color="white" size={14} font="medium">
-              {allOrders.length}
-            </Text>
-          </View>
-        </View>
-      )}
-
       <View
         style={{
           flexDirection: 'row',

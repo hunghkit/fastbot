@@ -37,6 +37,10 @@ const TickerList: React.FC<TickerListProps> = ({
   const [sortBy, setSortBy] = useState<'volume' | 'change' | 'name'>('volume');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
+  // Load more states
+  const [displayedItems, setDisplayedItems] = useState(10);
+  const [loadingMore, setLoadingMore] = useState(false);
+
   const {tickers, loading, error, loadTickers} = useCCXTTickers();
 
   useEffect(() => {
@@ -95,9 +99,25 @@ const TickerList: React.FC<TickerListProps> = ({
     return filtered;
   }, [tickers, searchQuery, sortBy, sortOrder]);
 
+  // Get displayed tickers
+  const displayedTickers = filteredTickers.slice(0, displayedItems);
+  const hasMore = displayedItems < filteredTickers.length;
+
   const handleRefresh = () => {
+    setDisplayedItems(10); // Reset to default
     loadTickers('binance'); // Pass exchange parameter
     onRefresh?.();
+  };
+
+  const loadMore = () => {
+    if (loadingMore) return;
+
+    setLoadingMore(true);
+    // Simulate loading delay
+    setTimeout(() => {
+      setDisplayedItems(prev => prev + 10);
+      setLoadingMore(false);
+    }, 500);
   };
 
   const handleTickerPress = (ticker: Ticker) => {
@@ -174,6 +194,29 @@ const TickerList: React.FC<TickerListProps> = ({
     );
   };
 
+  const renderLoadMoreButton = () => {
+    if (!hasMore) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={loadMore}
+        disabled={loadingMore}
+        style={{
+          flexDirection: 'row',
+          padding: 16 * scaleH,
+          marginVertical: 8 * scaleH,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {loadingMore && <ActivityIndicator size="small" color={COLORS.text} />}
+        <Text color={COLORS.text} size={16} font="medium">
+          Tải thêm {Math.min(10, filteredTickers.length - displayedItems)} mục (
+          {filteredTickers.length - displayedItems} còn lại)
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
   if (loading && tickers.length === 0) {
     return (
       <View style={styles.loadingContainer}>
@@ -226,14 +269,14 @@ const TickerList: React.FC<TickerListProps> = ({
       {/* Results Count */}
       <View style={styles.resultsContainer}>
         <Text style={styles.resultsText}>
-          {filteredTickers.length} kết quả
+          {displayedTickers.length}/{filteredTickers.length} kết quả
           {searchQuery && ` cho "${searchQuery}"`}
         </Text>
       </View>
 
       {/* Ticker List */}
       <FlatList
-        data={filteredTickers}
+        data={displayedTickers}
         renderItem={renderTickerItem}
         keyExtractor={item => item.symbol}
         refreshControl={
@@ -246,6 +289,7 @@ const TickerList: React.FC<TickerListProps> = ({
         }
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContainer}
+        ListFooterComponent={renderLoadMoreButton}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Icon name="search" size={48} color={COLORS.textDescription} />

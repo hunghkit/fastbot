@@ -5,13 +5,17 @@ import {
   TouchableOpacity,
   RefreshControl,
   FlatList,
+  ActivityIndicator,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import Text from '../Text/Text';
 import {COLORS} from '../../constants/theme';
 import {scaleH} from '../../utils/dimensions';
 import {useMultiExchangeData} from '../../hooks/useMultiExchangeData';
-import {selectActiveExchanges} from '../../store/exchange/selectors';
+import {
+  selectActiveExchanges,
+  selectSelectedExchange,
+} from '../../store/exchange/selectors';
 import Reload from '../svg/Reload';
 import CheckCircle from '../svg/CheckCircle';
 import AlertCircle from '../svg/AlertCircle';
@@ -27,11 +31,17 @@ const OrdersList: React.FC<OrdersListProps> = ({
   showExchangeName = true,
   compact = false,
 }) => {
+  const [showCurrent, setShowCurrent] = useState(true);
   const {orders, totalOrders, loading, errors, fetchAllData} =
     useMultiExchangeData();
 
   const activeExchanges = useSelector(selectActiveExchanges);
+  const selectedExchange = useSelector(selectSelectedExchange);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Load more states
+  const [displayedItems, setDisplayedItems] = useState(10);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     if (activeExchanges.length > 0) {
@@ -41,6 +51,7 @@ const OrdersList: React.FC<OrdersListProps> = ({
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    setDisplayedItems(10); // Reset to default
     try {
       await fetchAllData();
     } catch (error) {
@@ -49,6 +60,17 @@ const OrdersList: React.FC<OrdersListProps> = ({
       setRefreshing(false);
     }
   }, [fetchAllData]);
+
+  const loadMore = useCallback(() => {
+    if (loadingMore) return;
+
+    setLoadingMore(true);
+    // Simulate loading delay
+    setTimeout(() => {
+      setDisplayedItems(prev => prev + 10);
+      setLoadingMore(false);
+    }, 500);
+  }, [loadingMore]);
 
   const formatNumber = (num: number, decimals: number = 2) => {
     return num.toFixed(decimals);
@@ -97,7 +119,7 @@ const OrdersList: React.FC<OrdersListProps> = ({
     return side === 'buy' || side === 'long' ? '📈' : '📉';
   };
 
-  // Flatten all orders for display
+  // Flatten orders for display (only default exchange)
   const allOrders = React.useMemo(() => {
     const orderList: Array<{
       exchangeKey: string;
@@ -108,7 +130,11 @@ const OrdersList: React.FC<OrdersListProps> = ({
 
     Object.entries(orders).forEach(([apiKey, exchangeOrders]) => {
       const exchange = activeExchanges.find(ex => ex.apiKey === apiKey);
-      if (exchange) {
+      // Only show orders from the selected/default exchange
+      if (
+        exchange &&
+        (!showCurrent || (showCurrent && exchange.id === selectedExchange?.id))
+      ) {
         exchangeOrders.forEach(order => {
           orderList.push({
             exchangeKey: exchange.exchangeKey.toLowerCase(),
@@ -121,7 +147,11 @@ const OrdersList: React.FC<OrdersListProps> = ({
     });
 
     return orderList.sort((a, b) => b.order.timestamp - a.order.timestamp);
-  }, [orders, activeExchanges]);
+  }, [orders, activeExchanges, selectedExchange?.id, showCurrent]);
+
+  // Get displayed orders
+  const displayedOrders = allOrders.slice(0, displayedItems);
+  const hasMore = displayedItems < allOrders.length;
 
   const renderOrderItem = ({item}: {item: any}) => {
     const {order, exchangeName, apiKey} = item;
@@ -271,6 +301,29 @@ const OrdersList: React.FC<OrdersListProps> = ({
     );
   };
 
+  const renderLoadMoreButton = () => {
+    if (!hasMore) return null;
+
+    return (
+      <TouchableOpacity
+        onPress={loadMore}
+        disabled={loadingMore}
+        style={{
+          flexDirection: 'row',
+          padding: 16 * scaleH,
+          marginVertical: 8 * scaleH,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}>
+        {loadingMore && <ActivityIndicator size="small" color={COLORS.text} />}
+        <Text color={COLORS.text} size={16} font="medium">
+          Tải thêm {Math.min(10, allOrders.length - displayedItems)} mục (
+          {allOrders.length - displayedItems} còn lại)
+        </Text>
+      </TouchableOpacity>
+    );
+  };
+
   if (activeExchanges.length === 0) {
     return (
       <View
@@ -292,7 +345,7 @@ const OrdersList: React.FC<OrdersListProps> = ({
       {/* Orders List */}
       <View style={{paddingHorizontal: 16 * scaleH}}>
         <FlatList
-          data={allOrders}
+          data={displayedOrders}
           renderItem={renderOrderItem}
           keyExtractor={(item, index) =>
             `${item.apiKey}_${item.order.id}_${index}`
@@ -328,22 +381,27 @@ const OrdersList: React.FC<OrdersListProps> = ({
                     marginBottom: 8 * scaleH,
                   }}>
                   <Text color={COLORS.textDescription} size={14}>
-                    Tổng số orders:
+                    Tổng số lênh:
                   </Text>
                   <Text color="white" size={14} font="medium">
                     {totalOrders}
                   </Text>
                 </View>
-
                 <View
                   style={{
                     flexDirection: 'row',
                     justifyContent: 'space-between',
                   }}>
                   <Text color={COLORS.textDescription} size={14}>
-                    Orders đang mở:
+                    Lênh hiển thị:
                   </Text>
                   <Text color="white" size={14} font="medium">
+                    {
+                      displayedOrders.filter(
+                        order => order.order.status === 'open',
+                      ).length
+                    }
+                    /
                     {
                       allOrders.filter(order => order.order.status === 'open')
                         .length
@@ -351,12 +409,48 @@ const OrdersList: React.FC<OrdersListProps> = ({
                   </Text>
                 </View>
               </View>
-
-              <Text font="bold" size={16} color="white" marginBottom={12}>
-                Danh sách Orders ({allOrders.length})
-              </Text>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                }}>
+                <Text font="bold" size={16} color="white" marginBottom={12}>
+                  Danh sách lệnh ({displayedOrders.length}/{allOrders.length})
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setShowCurrent(!showCurrent)}
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                  }}>
+                  <Text color="white" size={14} font="medium">
+                    Sàn mặc định
+                  </Text>
+                  <View
+                    style={{
+                      width: 16 * scaleH,
+                      height: 16 * scaleH,
+                      borderRadius: 3 * scaleH,
+                      borderWidth: 1,
+                      borderColor: COLORS.inputPlaceHolder,
+                      backgroundColor: showCurrent
+                        ? COLORS.buttonColor
+                        : 'transparent',
+                      marginLeft: 8 * scaleH,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    {showCurrent && (
+                      <Text color="white" size={10} font="bold">
+                        ✓
+                      </Text>
+                    )}
+                  </View>
+                </TouchableOpacity>
+              </View>
             </>
           }
+          ListFooterComponent={renderLoadMoreButton}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl

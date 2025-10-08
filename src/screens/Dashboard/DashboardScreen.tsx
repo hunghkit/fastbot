@@ -56,7 +56,7 @@ const DashboardScreen = ({navigation}: any) => {
       <LayoutContainer noBottomSafeArea>
         <TopContainer />
         <AutoRefresh
-          interval={30000} // 30 seconds
+          interval={30000}
           enabled={activeExchanges.length > 0}
           onRefresh={() => console.log('Auto refresh completed')}
         />

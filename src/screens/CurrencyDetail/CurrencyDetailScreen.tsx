@@ -20,11 +20,11 @@ import {
   useCCXTOrderSubmission,
   useCCXTBalance,
 } from '../../store/ccxt/hooks';
+import {useSelector} from 'react-redux';
 import {
-  useRiskManagement,
-  useOrderSettings,
-  useStrategySettings,
-} from '../../store/botSettings/hooks';
+  selectRiskManagement,
+  selectOrderSettings,
+} from '../../store/botSettings/selectors';
 import {
   formatPrice,
   formatPercentage,
@@ -35,6 +35,8 @@ import PositionsList from '../Dashboard/components/PositionsList';
 import OrdersList from '../Dashboard/components/OrdersList';
 import {Icon} from '../../components/Icon';
 import {SliderControl} from '../../components/SettingsComponents';
+import SymbolSettings from '../../components/SymbolSettings/SymbolSettings';
+import {useSymbolSettings} from '../../store/symbolSettings/hooks';
 
 type CurrencyDetailScreenProps = {
   navigation: any;
@@ -46,7 +48,55 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   route,
 }) => {
   const [editMode, setEditMode] = useState<boolean>(false);
+  const [showSymbolSettings, setShowSymbolSettings] = useState<boolean>(false);
   const {symbol = 'BTCUSDT', ticker} = route.params || {};
+
+  // Bot Settings selectors
+  const riskManagement = useSelector(selectRiskManagement);
+  const orderSettings = useSelector(selectOrderSettings);
+
+  // Symbol settings
+  const {
+    settings: symbolSettings,
+    isCustomized,
+    updateSetting,
+  } = useSymbolSettings(symbol);
+
+  // Create merged settings (BotSettings + SymbolSettings overrides)
+  const mergedSettings = useMemo(() => {
+    if (!symbolSettings) {
+      // Return BotSettings if no symbol settings loaded yet
+      return {
+        leverage: orderSettings.leverage,
+        orderType: orderSettings.orderType,
+        maxPositionSize: orderSettings.orderSize,
+        maxDailyLoss: riskManagement.maxDailyLoss,
+        takeProfitCount: riskManagement.takeProfitCount,
+        riskPerTrade: riskManagement.stopLossPercentage,
+        stopLossPercentage: riskManagement.stopLossPercentage,
+        takeProfitPercentage: riskManagement.takeProfitPercentage,
+      };
+    }
+
+    // Merge BotSettings with symbol-specific overrides
+    return {
+      takeProfitCount:
+        symbolSettings.takeProfitCount || riskManagement.takeProfitCount || 1,
+      riskPerTrade:
+        symbolSettings.stopLossPercentage || riskManagement.stopLossPercentage,
+      leverage: symbolSettings.leverage || orderSettings.leverage,
+      orderType: symbolSettings.orderType || orderSettings.orderType,
+      maxPositionSize:
+        symbolSettings.maxPositionSize || orderSettings.orderSize,
+      maxDailyLoss: symbolSettings.maxDailyLoss || riskManagement.maxDailyLoss,
+      stopLossPercentage:
+        symbolSettings.stopLossPercentage || riskManagement.stopLossPercentage,
+      takeProfitPercentage:
+        symbolSettings.takeProfitPercentage ||
+        riskManagement.takeProfitPercentage,
+    };
+  }, [symbolSettings, riskManagement, orderSettings]);
+
   const {currencyDetail, loading, loadCurrencyDetail} = useCCXTCurrencyDetail();
   const {
     positions,
@@ -69,10 +119,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     loadBalance,
     clearBalance: clearBalanceData,
   } = useCCXTBalance();
-
-  // Bot Settings hooks
-  const riskManagement = useRiskManagement();
-  const orderSettings = useOrderSettings();
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
   const [currentTab, setCurrentTab] = useState<'positions' | 'orders'>(
@@ -94,11 +140,11 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   }>({
     price: ticker?.price?.toString(),
     amount: '',
-    takeProfitCount: orderSettings.takeProfitCount,
+    takeProfitCount: mergedSettings.takeProfitCount, // Default value
     stopLossPrice: '',
-    riskPerTrade: riskManagement.riskPerTrade,
-    marginMode: orderSettings.volumeMode === 'Fixed' ? 'isolated' : 'cross',
-    leverage: orderSettings.leverage,
+    riskPerTrade: mergedSettings.riskPerTrade,
+    marginMode: 'isolated', // Default value
+    leverage: mergedSettings.leverage,
   });
 
   // Calculate single SL price based on risk management
@@ -106,7 +152,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     if (!currencyDetail) return {slLong: 0, slShort: 0};
 
     // Use risk per trade percentage for SL calculation
-    const slRatio = orderForm.riskPerTrade || 3;
+    const slRatio = orderForm.riskPerTrade || mergedSettings.riskPerTrade;
 
     return {
       slLong: editMode
@@ -136,15 +182,11 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   useEffect(() => {
     setOrderForm(prev => ({
       ...prev,
-      marginMode: orderSettings.volumeMode === 'Fixed' ? 'isolated' : 'cross',
-      leverage: orderSettings.leverage,
+      marginMode: 'isolated', // Default value
+      leverage: mergedSettings.leverage,
     }));
-    setOrderType(orderSettings.orderType.toLowerCase() as 'market' | 'limit');
-  }, [
-    orderSettings.volumeMode,
-    orderSettings.leverage,
-    orderSettings.orderType,
-  ]);
+    setOrderType(mergedSettings.orderType as 'market' | 'limit');
+  }, [mergedSettings.leverage, mergedSettings.orderType]);
 
   useEffect(() => {
     loadCurrencyDetail(symbol);
@@ -172,17 +214,17 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     if (!currencyDetail) return [];
 
     const levels = [];
-    const riskRewardRatio = riskManagement.riskRewardRatio;
-    const takeProfitCount = orderForm.takeProfitCount || 4;
+    const riskRewardRatio = mergedSettings.takeProfitPercentage;
+    const takeProfitCount =
+      orderForm.takeProfitCount || mergedSettings.takeProfitCount || 1;
 
     // Generate TP levels based on takeProfitCount
     for (let i = 1; i <= takeProfitCount; i++) {
       const ratio = i * riskRewardRatio; // Increment by 1R each level
-      const percent = (100 / takeProfitCount) * i; // Distribute percentage evenly
 
       levels.push({
         id: i.toString(),
-        percent: Math.round(percent),
+        percent: Math.round(ratio),
         ratio: ratio,
         level: i,
         tpLong: currencyDetail.price * (1 + ratio / 100),
@@ -200,69 +242,23 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     // Get USDT balance from Redux store
     const usdtBalance = balance?.USDT || {free: 0, used: 0, total: 0};
 
-    if (orderSettings.volumeMode === 'Fixed') {
-      return {
-        total: usdtBalance.total,
-        available: usdtBalance.free,
-        used: usdtBalance.used,
-        allocated: orderSettings.fixedVolume,
-        remaining: usdtBalance.free - orderSettings.fixedVolume,
-      };
-    } else if (orderSettings.volumeMode === '% Balance') {
-      const allocatedAmount =
-        (usdtBalance.total * orderSettings.percentAllocation) / 100;
-      return {
-        total: usdtBalance.total,
-        available: usdtBalance.free,
-        used: usdtBalance.used,
-        allocated: allocatedAmount,
-        remaining: usdtBalance.free - allocatedAmount,
-      };
-    }
+    // Use merged settings for volume calculation
+    const allocatedAmount = mergedSettings.maxPositionSize;
 
     return {
       total: usdtBalance.total,
       available: usdtBalance.free,
       used: usdtBalance.used,
-      allocated: 0,
-      remaining: usdtBalance.free,
+      allocated: allocatedAmount,
+      remaining: usdtBalance.free - allocatedAmount,
     };
   };
 
   const balanceInfo = calculateAvailableBalance();
 
-  const handleChartPress = () => {
-    Alert.alert('Chart', `Mở chart cho ${symbol}`, [{text: 'OK'}]);
-  };
-
-  const handleApplyBotSettings = () => {
-    Alert.alert(
-      'Apply Bot Settings',
-      `Order Type: ${orderSettings.orderType}\nVolume Mode: ${
-        orderSettings.volumeMode
-      }\nLeverage: ${orderSettings.leverage}x\nRisk Per Trade: ${
-        riskManagement.riskPerTrade
-      }%\nRisk Reward Ratio: ${
-        riskManagement.riskRewardRatio
-      }:1\n\nBalance Info:\nAvailable: ${balanceInfo.available.toFixed(
-        4,
-      )} USDT\nTotal: ${balanceInfo.total.toFixed(4)} USDT${
-        balanceInfo.used > 0
-          ? `\nUsed: ${balanceInfo.used.toFixed(4)} USDT`
-          : ''
-      }`,
-      [
-        {text: 'Cancel', style: 'cancel'},
-        {
-          text: 'Apply',
-          onPress: () => {
-            // Settings are already applied via useEffect
-            Alert.alert('Success', 'Bot settings applied successfully!');
-          },
-        },
-      ],
-    );
-  };
+  // const handleChartPress = () => {
+  //   Alert.alert('Chart', `Mở chart cho ${symbol}`, [{text: 'OK'}]);
+  // };
 
   const handleBackPress = () => {
     navigation.goBack();
@@ -353,13 +349,15 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
       }
 
       setOrderForm({
-        price: currencyDetail?.price.toString() || '',
-        amount: orderSettings.fixedVolume.toString(),
+        price:
+          (parseFloat(orderForm.price) || currencyDetail?.price)?.toString() ||
+          '',
+        amount: mergedSettings.maxPositionSize.toString(),
         marginMode: 'cross',
         riskPerTrade: orderForm.riskPerTrade,
         stopLossPrice: slPrice.slLong.toString(),
-        leverage: orderSettings.leverage,
-        takeProfitCount: orderSettings.takeProfitCount,
+        leverage: orderForm.leverage,
+        takeProfitCount: orderForm.takeProfitCount, // Default value
       });
     } catch (error) {
       console.error('Error submitting order:', error);
@@ -385,8 +383,8 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   }, [
     currencyDetail,
     orderForm.amount,
-    riskManagement.riskPerTrade,
-    riskManagement.riskRewardRatio,
+    mergedSettings.riskPerTrade,
+    mergedSettings.takeProfitPercentage,
     orderType,
     editMode,
   ]);
@@ -394,18 +392,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   // Apply volume settings from BotSettings
   useEffect(() => {
     if (currencyDetail) {
-      let calculatedAmount = '';
-
-      if (orderSettings.volumeMode === 'Fixed') {
-        calculatedAmount = orderSettings.fixedVolume.toString();
-      } else if (orderSettings.volumeMode === '% Balance') {
-        // Assume balance is 1000 USDT for demo
-        const balance = 1000;
-        calculatedAmount = (
-          (balance * orderSettings.percentAllocation) /
-          100
-        ).toString();
-      }
+      const calculatedAmount = mergedSettings.maxPositionSize.toString();
 
       if (calculatedAmount && calculatedAmount !== orderForm.amount) {
         setOrderForm(prev => ({
@@ -414,12 +401,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
         }));
       }
     }
-  }, [
-    currencyDetail,
-    orderSettings.volumeMode,
-    orderSettings.fixedVolume,
-    orderSettings.percentAllocation,
-  ]);
+  }, [currencyDetail, mergedSettings.maxPositionSize]);
 
   useEffect(() => {
     if (orderType === 'limit' && currencyDetail && !orderForm.price) {
@@ -490,7 +472,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                 alignItems: 'center',
                 gap: 8 * scaleH,
               }}>
-              <TouchableOpacity onPress={handleChartPress}>
+              {/* <TouchableOpacity onPress={handleChartPress}>
                 <View
                   style={{
                     backgroundColor: COLORS.inputPlaceHolder,
@@ -500,16 +482,31 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                   }}>
                   <Icon name="bar-chart-3" size={12} color="white" />
                 </View>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleApplyBotSettings}>
+              </TouchableOpacity> */}
+              <TouchableOpacity onPress={() => setShowSymbolSettings(true)}>
                 <View
                   style={{
-                    backgroundColor: COLORS.buttonColor,
+                    backgroundColor: isCustomized
+                      ? COLORS.textGreen
+                      : COLORS.buttonColor,
                     paddingHorizontal: 8 * scaleH,
                     paddingVertical: 6 * scaleH,
                     borderRadius: 4 * scaleH,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4 * scaleH,
                   }}>
                   <Icon name="settings" size={12} color="white" />
+                  {isCustomized && (
+                    <View
+                      style={{
+                        width: 4 * scaleH,
+                        height: 4 * scaleH,
+                        borderRadius: 2 * scaleH,
+                        backgroundColor: 'white',
+                      }}
+                    />
+                  )}
                 </View>
               </TouchableOpacity>
             </View>
@@ -583,7 +580,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                           font="medium"
                           size={10}
                           color={COLORS.textDescription}>
-                          {orderSettings.volumeMode} | {orderSettings.leverage}x
+                          Fixed | {mergedSettings.leverage}x
                         </Text>
                         <Text
                           font="medium"
@@ -819,11 +816,16 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                     </View>
                   </View>
                   <TextInput
-                    style={{
-                      color: 'white',
-                      fontSize: 12,
-                      fontFamily: 'System',
-                    }}
+                    style={[
+                      {
+                        color: 'white',
+                        fontSize: 12,
+                        fontFamily: 'System',
+                      },
+                      !editMode && {
+                        opacity: 0.5,
+                      },
+                    ]}
                     editable={editMode}
                     placeholder="Nhập giá trị USDT"
                     placeholderTextColor={COLORS.textDescription}
@@ -859,19 +861,9 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                       size={10}
                       color={COLORS.textDescription}
                       style={{marginLeft: 4 * scaleH}}>
-                      Risk Per Trade: 1R = {orderForm.riskPerTrade}
+                      Risk Per Trade: 1R = {orderForm.riskPerTrade}%
                     </Text>
                   </View>
-                  <SliderControl
-                    value={parseFloat(orderForm.riskPerTrade || '0')}
-                    onValueChange={text =>
-                      updateOrderForm('riskPerTrade', text)
-                    }
-                    minimumValue={1}
-                    maximumValue={10}
-                    step={1}
-                    suffix="%"
-                  />
                 </View>
                 {/* Action Buttons */}
                 <View
@@ -891,15 +883,11 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                       alignItems: 'center',
                       opacity: orderSubmissionLoading ? 0.6 : 1,
                     }}>
-                    {orderSubmissionLoading ? (
-                      <ActivityIndicator size="small" color="white" />
-                    ) : (
-                      <>
-                        <Text font="bold" size={12} color="white">
-                          Mở Long
-                        </Text>
-                      </>
-                    )}
+                    <>
+                      <Text font="bold" size={12} color="white">
+                        Mở Long
+                      </Text>
+                    </>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleSubmitOrder('short')}
@@ -914,15 +902,11 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                       alignItems: 'center',
                       opacity: orderSubmissionLoading ? 0.6 : 1,
                     }}>
-                    {orderSubmissionLoading ? (
-                      <ActivityIndicator size="small" color="white" />
-                    ) : (
-                      <>
-                        <Text font="bold" size={12} color="white">
-                          Mở Short
-                        </Text>
-                      </>
-                    )}
+                    <>
+                      <Text font="bold" size={12} color="white">
+                        Mở Short
+                      </Text>
+                    </>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -1224,6 +1208,13 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
             </View>
           </View>
         </ScrollView>
+
+        {/* Symbol Settings Modal */}
+        <SymbolSettings
+          symbol={symbol}
+          visible={showSymbolSettings}
+          onClose={() => setShowSymbolSettings(false)}
+        />
       </LayoutContainer>
     </KeyboardAvoidingView>
   );

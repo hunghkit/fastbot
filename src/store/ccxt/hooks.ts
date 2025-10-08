@@ -76,7 +76,6 @@ export const useCCXT = () => {
   const dispatch = useDispatch();
   const activeExchange = useActiveExchange();
 
-  console.log('activeExchange:', activeExchange);
   // Selectors
   const exchanges = useSelector(selectExchanges);
   const selectedExchange = useSelector(selectSelectedExchange);

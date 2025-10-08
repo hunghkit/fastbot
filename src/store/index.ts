@@ -14,6 +14,7 @@ import logged from './login';
 import ccxt from './ccxt';
 import botSettings from './botSettings';
 import multiExchangeData from './multiExchangeData';
+import symbolSettings from './symbolSettings';
 
 const reducers = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -28,6 +29,7 @@ const reducers = combineReducers({
   ccxt,
   botSettings,
   multiExchangeData,
+  symbolSettings,
 });
 
 const storage = new MMKV();
@@ -59,6 +61,7 @@ const persistConfig = {
     'ccxt',
     'botSettings',
     'multiExchangeData',
+    'symbolSettings',
   ],
 };
 

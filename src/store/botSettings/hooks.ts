@@ -58,9 +58,10 @@ import {
 } from './index';
 import {
   selectBotSettings,
-  selectRiskManagementSettings,
+  selectRiskManagement,
   selectOrderSettings,
   selectStrategySettings,
+  selectBotSettingsForSymbol,
   selectTradingPairsSettings,
   selectAlertsSettings,
   selectActiveTab,
@@ -90,10 +91,19 @@ export const useBotSettings = () => {
   };
 };
 
+// BotSettings for Symbol Hook (used by SymbolSettings)
+export const useBotSettingsForSymbol = () => {
+  const botSettingsForSymbol = useSelector(selectBotSettingsForSymbol);
+
+  return {
+    botSettingsForSymbol,
+  };
+};
+
 // Risk Management Hook
 export const useRiskManagement = () => {
   const dispatch = useDispatch();
-  const riskSettings = useSelector(selectRiskManagementSettings);
+  const riskSettings = useSelector(selectRiskManagement);
 
   const actions = {
     setRiskRewardRatio: useCallback(
