@@ -62,7 +62,7 @@ export const ChipInput: React.FC<ChipInputProps> = ({
       </View>
 
       <View style={styles.chipsContainer}>
-        {chips.map((chip, index) => (
+        {chips?.map((chip, index) => (
           <View key={index} style={styles.chip}>
             <Text style={styles.chipText}>{chip}</Text>
             <TouchableOpacity

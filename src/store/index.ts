@@ -13,6 +13,7 @@ import modalFail from './modalFail';
 import logged from './login';
 import ccxt from './ccxt';
 import botSettings from './botSettings';
+import botManagement from './botManagement';
 import multiExchangeData from './multiExchangeData';
 import symbolSettings from './symbolSettings';
 
@@ -28,6 +29,7 @@ const reducers = combineReducers({
   logged,
   ccxt,
   botSettings,
+  botManagement,
   multiExchangeData,
   symbolSettings,
 });
@@ -60,6 +62,7 @@ const persistConfig = {
     'logged',
     'ccxt',
     'botSettings',
+    'botManagement',
     'multiExchangeData',
     'symbolSettings',
   ],

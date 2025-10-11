@@ -1,6 +1,9 @@
 import {useCallback} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 import {
+  // Exchange Settings Actions
+  setExchange,
+
   // Risk Management Actions
   setRiskRewardRatio,
   setRiskPerTrade,
@@ -21,6 +24,7 @@ import {
   setTakeProfitLevels,
 
   // Strategy Settings Actions
+  setStrategyType,
   setMainTimeframe,
   setEmaSettings,
   setRsiPeriod,
@@ -32,6 +36,22 @@ import {
   setAvoidSideway,
   setMultiTimeframe,
   setTradingMode,
+
+  // Supply & Demand Actions
+  setSupplyLevels,
+  setDemandLevels,
+  setSupplyStrength,
+  setDemandStrength,
+
+  // DCA Strategy Actions
+  setDcaLevels,
+  setDcaStepPercent,
+  setDcaMaxLevels,
+
+  // Grid Strategy Actions
+  setGridSpacing,
+  setGridLevels,
+  setGridRebalancePercent,
 
   // Trading Pairs Actions
   setWhitelist,
@@ -97,6 +117,24 @@ export const useBotSettingsForSymbol = () => {
 
   return {
     botSettingsForSymbol,
+  };
+};
+
+// Exchange Settings Hook
+export const useExchangeSettings = () => {
+  const dispatch = useDispatch();
+  const exchange = useSelector((state: any) => state.botSettings.exchange);
+
+  const actions = {
+    setExchange: useCallback(
+      (value: string) => dispatch(setExchange(value)),
+      [dispatch],
+    ),
+  };
+
+  return {
+    exchange,
+    ...actions,
   };
 };
 
@@ -195,6 +233,10 @@ export const useStrategySettings = () => {
   const strategySettings = useSelector(selectStrategySettings);
 
   const actions = {
+    setStrategyType: useCallback(
+      (value: string) => dispatch(setStrategyType(value)),
+      [dispatch],
+    ),
     setMainTimeframe: useCallback(
       (value: string) => dispatch(setMainTimeframe(value)),
       [dispatch],
@@ -237,6 +279,52 @@ export const useStrategySettings = () => {
     ),
     setTradingMode: useCallback(
       (value: string) => dispatch(setTradingMode(value)),
+      [dispatch],
+    ),
+
+    // Supply & Demand Actions
+    setSupplyLevels: useCallback(
+      (value: number[]) => dispatch(setSupplyLevels(value)),
+      [dispatch],
+    ),
+    setDemandLevels: useCallback(
+      (value: number[]) => dispatch(setDemandLevels(value)),
+      [dispatch],
+    ),
+    setSupplyStrength: useCallback(
+      (value: number) => dispatch(setSupplyStrength(value)),
+      [dispatch],
+    ),
+    setDemandStrength: useCallback(
+      (value: number) => dispatch(setDemandStrength(value)),
+      [dispatch],
+    ),
+
+    // DCA Strategy Actions
+    setDcaLevels: useCallback(
+      (value: number) => dispatch(setDcaLevels(value)),
+      [dispatch],
+    ),
+    setDcaStepPercent: useCallback(
+      (value: number) => dispatch(setDcaStepPercent(value)),
+      [dispatch],
+    ),
+    setDcaMaxLevels: useCallback(
+      (value: number) => dispatch(setDcaMaxLevels(value)),
+      [dispatch],
+    ),
+
+    // Grid Strategy Actions
+    setGridSpacing: useCallback(
+      (value: number) => dispatch(setGridSpacing(value)),
+      [dispatch],
+    ),
+    setGridLevels: useCallback(
+      (value: number) => dispatch(setGridLevels(value)),
+      [dispatch],
+    ),
+    setGridRebalancePercent: useCallback(
+      (value: number) => dispatch(setGridRebalancePercent(value)),
       [dispatch],
     ),
   };

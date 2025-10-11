@@ -2,6 +2,9 @@ import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 
 // BotSettings State Interface
 export interface BotSettingsState {
+  // Exchange Settings
+  exchange: string;
+
   // Risk Management
   riskRewardRatio: number;
   riskPerTrade: number;
@@ -26,6 +29,7 @@ export interface BotSettingsState {
   }>;
 
   // Strategy Settings
+  strategyType: string; // DCA, Grid, Trend, Scalping, Swing
   mainTimeframe: string;
   emaSettings: number[];
   rsiPeriod: number;
@@ -37,6 +41,22 @@ export interface BotSettingsState {
   avoidSideway: boolean;
   multiTimeframe: boolean;
   tradingMode: string;
+
+  // Supply & Demand Settings
+  supplyLevels: number[];
+  demandLevels: number[];
+  supplyStrength: number;
+  demandStrength: number;
+
+  // DCA Strategy Settings
+  dcaLevels: number;
+  dcaStepPercent: number;
+  dcaMaxLevels: number;
+
+  // Grid Strategy Settings
+  gridSpacing: number;
+  gridLevels: number;
+  gridRebalancePercent: number;
 
   // Trading Pairs
   whitelist: string[];
@@ -64,6 +84,9 @@ export interface BotSettingsState {
 }
 
 const initialState: BotSettingsState = {
+  // Exchange Settings
+  exchange: 'binance',
+
   // Risk Management
   riskRewardRatio: 2.0,
   riskPerTrade: 2,
@@ -87,6 +110,7 @@ const initialState: BotSettingsState = {
   ],
 
   // Strategy Settings
+  strategyType: 'Trend',
   mainTimeframe: '1h',
   emaSettings: [34, 89, 200],
   rsiPeriod: 14,
@@ -98,6 +122,22 @@ const initialState: BotSettingsState = {
   avoidSideway: true,
   multiTimeframe: false,
   tradingMode: 'Swing',
+
+  // Supply & Demand Settings
+  supplyLevels: [],
+  demandLevels: [],
+  supplyStrength: 50,
+  demandStrength: 50,
+
+  // DCA Strategy Settings
+  dcaLevels: 5,
+  dcaStepPercent: 2.0,
+  dcaMaxLevels: 10,
+
+  // Grid Strategy Settings
+  gridSpacing: 1.0,
+  gridLevels: 10,
+  gridRebalancePercent: 5.0,
 
   // Trading Pairs
   whitelist: ['BTCUSDT', 'ETHUSDT', 'ADAUSDT'],
@@ -114,9 +154,10 @@ const initialState: BotSettingsState = {
   saveBacktest: true,
 
   // UI State
-  activeTab: 'risk',
+  activeTab: 'exchange',
   expandedSections: {
-    risk: true,
+    exchange: true,
+    risk: false,
     order: false,
     strategy: false,
     pairs: false,
@@ -128,6 +169,11 @@ const botSettingsSlice = createSlice({
   name: 'botSettings',
   initialState,
   reducers: {
+    // Exchange Settings Actions
+    setExchange: (state, action: PayloadAction<string>) => {
+      state.exchange = action.payload;
+    },
+
     // Risk Management Actions
     setRiskRewardRatio: (state, action: PayloadAction<number>) => {
       state.riskRewardRatio = action.payload;
@@ -196,6 +242,9 @@ const botSettingsSlice = createSlice({
     },
 
     // Strategy Settings Actions
+    setStrategyType: (state, action: PayloadAction<string>) => {
+      state.strategyType = action.payload;
+    },
     setMainTimeframe: (state, action: PayloadAction<string>) => {
       state.mainTimeframe = action.payload;
     },
@@ -228,6 +277,42 @@ const botSettingsSlice = createSlice({
     },
     setTradingMode: (state, action: PayloadAction<string>) => {
       state.tradingMode = action.payload;
+    },
+
+    // Supply & Demand Actions
+    setSupplyLevels: (state, action: PayloadAction<number[]>) => {
+      state.supplyLevels = action.payload;
+    },
+    setDemandLevels: (state, action: PayloadAction<number[]>) => {
+      state.demandLevels = action.payload;
+    },
+    setSupplyStrength: (state, action: PayloadAction<number>) => {
+      state.supplyStrength = action.payload;
+    },
+    setDemandStrength: (state, action: PayloadAction<number>) => {
+      state.demandStrength = action.payload;
+    },
+
+    // DCA Strategy Actions
+    setDcaLevels: (state, action: PayloadAction<number>) => {
+      state.dcaLevels = action.payload;
+    },
+    setDcaStepPercent: (state, action: PayloadAction<number>) => {
+      state.dcaStepPercent = action.payload;
+    },
+    setDcaMaxLevels: (state, action: PayloadAction<number>) => {
+      state.dcaMaxLevels = action.payload;
+    },
+
+    // Grid Strategy Actions
+    setGridSpacing: (state, action: PayloadAction<number>) => {
+      state.gridSpacing = action.payload;
+    },
+    setGridLevels: (state, action: PayloadAction<number>) => {
+      state.gridLevels = action.payload;
+    },
+    setGridRebalancePercent: (state, action: PayloadAction<number>) => {
+      state.gridRebalancePercent = action.payload;
     },
 
     // Trading Pairs Actions
@@ -294,6 +379,9 @@ const botSettingsSlice = createSlice({
 });
 
 export const {
+  // Exchange Settings
+  setExchange,
+
   // Risk Management
   setRiskRewardRatio,
   setRiskPerTrade,
@@ -314,6 +402,7 @@ export const {
   setTakeProfitLevels,
 
   // Strategy Settings
+  setStrategyType,
   setMainTimeframe,
   setEmaSettings,
   setRsiPeriod,
@@ -325,6 +414,22 @@ export const {
   setAvoidSideway,
   setMultiTimeframe,
   setTradingMode,
+
+  // Supply & Demand Settings
+  setSupplyLevels,
+  setDemandLevels,
+  setSupplyStrength,
+  setDemandStrength,
+
+  // DCA Strategy Settings
+  setDcaLevels,
+  setDcaStepPercent,
+  setDcaMaxLevels,
+
+  // Grid Strategy Settings
+  setGridSpacing,
+  setGridLevels,
+  setGridRebalancePercent,
 
   // Trading Pairs
   setWhitelist,

@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import {useSelector} from 'react-redux';
 
 import {COLORS} from '../../constants/theme';
 
@@ -23,12 +24,14 @@ import {
   SliderControl,
   NumericInput,
   RadioButton,
+  ExchangeDropdown,
 } from '../../components/SettingsComponents';
 import {RootStackScreenProps} from '../../../@types/navigation';
 import {SettingItem} from './components/SettingItem';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
 import {Icon} from '../../components/Icon';
 import {
+  useExchangeSettings,
   useRiskManagement,
   useOrderSettings,
   useStrategySettings,
@@ -36,6 +39,7 @@ import {
   useAlertsSettings,
   useBotSettingsUI,
 } from '../../store/botSettings/hooks';
+import {selectActiveExchanges} from '../../store/exchange/selectors';
 
 interface AccordionSectionProps {
   title: string;
@@ -113,20 +117,40 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   navigation,
 }) => {
   // Redux hooks
+  const exchangeSettings = useExchangeSettings();
   const riskManagement = useRiskManagement();
   const orderSettings = useOrderSettings();
   const strategySettings = useStrategySettings();
   const tradingPairs = useTradingPairs();
   const ui = useBotSettingsUI();
+  const activeExchanges = useSelector(selectActiveExchanges);
 
   const {activeTab, expandedSections, setActiveTab, toggleSection} = ui;
 
   const tabs = [
+    {id: 'exchange', icon: 'layers', label: 'Exchange'},
     {id: 'risk', icon: 'shield', label: 'Risk'},
     {id: 'order', icon: 'dollar-sign', label: 'Order'},
     {id: 'strategy', icon: 'trending-up', label: 'Strategy'},
     {id: 'pairs', icon: 'coins', label: 'Pairs'},
   ];
+
+  const renderExchangeSettings = () => (
+    <View style={styles.sectionContainer}>
+      <SettingItem label="Exchange" input>
+        <ExchangeDropdown
+          value={exchangeSettings.exchange}
+          options={activeExchanges.map(exchange => ({
+            id: exchange.id,
+            name: exchange.exchangeName,
+            isActive: exchange.isActive,
+          }))}
+          onValueChange={exchangeSettings.setExchange}
+          placeholder="Chọn sàn giao dịch"
+        />
+      </SettingItem>
+    </View>
+  );
 
   const renderTabNavigation = () => (
     <View style={styles.tabContainer}>
@@ -302,28 +326,65 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
 
   const renderStrategy = () => (
     <View style={styles.sectionContainer}>
-      <SettingItem label="Main Timeframe" input>
+      {/* Strategy Type Selection */}
+      <SettingItem label="Chiến lược Trading" input>
+        <RadioButton
+          options={[
+            {
+              value: 'Trend',
+              label: 'Trend Following',
+              description: 'Theo dõi xu hướng thị trường',
+            },
+            {
+              value: 'DCA',
+              label: 'DCA (Dollar Cost Averaging)',
+              description: 'Mua định kỳ với giá trung bình',
+            },
+            {
+              value: 'Grid',
+              label: 'Grid Trading',
+              description: 'Trading theo lưới giá',
+            },
+            {
+              value: 'Scalping',
+              label: 'Scalping',
+              description: 'Giao dịch nhanh với lợi nhuận nhỏ',
+            },
+            {
+              value: 'Swing',
+              label: 'Swing Trading',
+              description: 'Giao dịch theo sóng giá',
+            },
+          ]}
+          value={strategySettings.strategyType}
+          onValueChange={strategySettings.setStrategyType}
+          orientation="vertical"
+        />
+      </SettingItem>
+
+      {/* Main Timeframe */}
+      <SettingItem label="Timeframe chính" input>
         <RadioButton
           options={[
             {
               value: '15m',
               label: '15m',
-              description: '15 minutes',
+              description: '15 phút',
             },
             {
               value: '1h',
               label: '1h',
-              description: '1 hour',
+              description: '1 giờ',
             },
             {
               value: '4h',
               label: '4h',
-              description: '4 hours',
+              description: '4 giờ',
             },
             {
               value: '1d',
               label: '1d',
-              description: '1 day',
+              description: '1 ngày',
             },
           ]}
           value={strategySettings.mainTimeframe}
@@ -333,14 +394,15 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         />
       </SettingItem>
 
+      {/* Technical Indicators */}
       <SettingItem label="EMA Settings">
         <ChipInput
-          chips={strategySettings.emaSettings.map(String)}
+          chips={strategySettings.emaSettings?.map(String)}
           onChipsChange={chips =>
             strategySettings.setEmaSettings(chips.map(Number))
           }
-          placeholder="Enter EMA period..."
-          addButtonText="Add"
+          placeholder="Nhập chu kỳ EMA..."
+          addButtonText="Thêm"
         />
       </SettingItem>
 
@@ -388,6 +450,128 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         />
       </SettingItem>
 
+      {/* Supply & Demand Settings */}
+      <SettingItem label="Supply Levels">
+        <ChipInput
+          chips={strategySettings.supplyLevels?.map(String)}
+          onChipsChange={chips =>
+            strategySettings.setSupplyLevels(chips.map(Number))
+          }
+          placeholder="Nhập mức Supply..."
+          addButtonText="Thêm"
+        />
+      </SettingItem>
+
+      <SettingItem label="Demand Levels">
+        <ChipInput
+          chips={strategySettings.demandLevels?.map(String)}
+          onChipsChange={chips =>
+            strategySettings.setDemandLevels(chips.map(Number))
+          }
+          placeholder="Nhập mức Demand..."
+          addButtonText="Thêm"
+        />
+      </SettingItem>
+
+      <SettingItem label="Supply Strength" input>
+        <SliderControl
+          value={strategySettings.supplyStrength}
+          onValueChange={strategySettings.setSupplyStrength}
+          minimumValue={0}
+          maximumValue={100}
+          step={1}
+          suffix="%"
+        />
+      </SettingItem>
+
+      <SettingItem label="Demand Strength" input>
+        <SliderControl
+          value={strategySettings.demandStrength}
+          onValueChange={strategySettings.setDemandStrength}
+          minimumValue={0}
+          maximumValue={100}
+          step={1}
+          suffix="%"
+        />
+      </SettingItem>
+
+      {/* DCA Strategy Settings */}
+      {strategySettings.strategyType === 'DCA' && (
+        <>
+          <SettingItem label="DCA Levels" input>
+            <SliderControl
+              value={strategySettings.dcaLevels}
+              onValueChange={strategySettings.setDcaLevels}
+              minimumValue={2}
+              maximumValue={20}
+              step={1}
+              suffix=" Levels"
+            />
+          </SettingItem>
+
+          <SettingItem label="DCA Step Percent" input>
+            <SliderControl
+              value={strategySettings.dcaStepPercent}
+              onValueChange={strategySettings.setDcaStepPercent}
+              minimumValue={0.5}
+              maximumValue={10}
+              step={0.1}
+              suffix="%"
+            />
+          </SettingItem>
+
+          <SettingItem label="DCA Max Levels" input>
+            <SliderControl
+              value={strategySettings.dcaMaxLevels}
+              onValueChange={strategySettings.setDcaMaxLevels}
+              minimumValue={5}
+              maximumValue={50}
+              step={1}
+              suffix=" Levels"
+            />
+          </SettingItem>
+        </>
+      )}
+
+      {/* Grid Strategy Settings */}
+      {strategySettings.strategyType === 'Grid' && (
+        <>
+          <SettingItem label="Grid Spacing" input>
+            <SliderControl
+              value={strategySettings.gridSpacing}
+              onValueChange={strategySettings.setGridSpacing}
+              minimumValue={0.1}
+              maximumValue={5}
+              step={0.1}
+              suffix="%"
+            />
+          </SettingItem>
+
+          <SettingItem label="Grid Levels" input>
+            <SliderControl
+              value={strategySettings.gridLevels}
+              onValueChange={strategySettings.setGridLevels}
+              minimumValue={5}
+              maximumValue={50}
+              step={1}
+              suffix=" Levels"
+            />
+          </SettingItem>
+
+          <SettingItem label="Grid Rebalance Percent" input>
+            <SliderControl
+              value={strategySettings.gridRebalancePercent}
+              onValueChange={strategySettings.setGridRebalancePercent}
+              minimumValue={1}
+              maximumValue={20}
+              step={0.5}
+              suffix="%"
+            />
+          </SettingItem>
+        </>
+      )}
+
+      {/* Advanced Settings */}
       <SettingItem label="Volume Breakout" row>
         <Switch
           value={strategySettings.volumeBreakout}
@@ -426,31 +610,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           style={styles.switchButton}
         />
       </SettingItem>
-
-      <SettingItem label="Trading Mode" input>
-        <RadioButton
-          options={[
-            {
-              value: 'Scalping',
-              label: 'Scalping',
-              description: 'Quick trades with small profits',
-            },
-            {
-              value: 'Swing',
-              label: 'Swing Trading',
-              description: 'Medium-term trades holding for days',
-            },
-            {
-              value: 'Trend-follow',
-              label: 'Trend Following',
-              description: 'Long-term positions following trends',
-            },
-          ]}
-          value={strategySettings.tradingMode}
-          onValueChange={strategySettings.setTradingMode}
-          orientation="vertical"
-        />
-      </SettingItem>
     </View>
   );
 
@@ -486,6 +645,8 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   );
   const renderActiveTabContent = () => {
     switch (activeTab) {
+      case 'exchange':
+        return renderExchangeSettings();
       case 'risk':
         return renderRiskManagement();
       case 'order':
@@ -495,7 +656,7 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
       case 'pairs':
         return renderTradingPairs();
       default:
-        return renderRiskManagement();
+        return renderExchangeSettings();
     }
   };
 
