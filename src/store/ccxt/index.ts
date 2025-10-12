@@ -273,6 +273,90 @@ export const fetchMarkets = createAsyncThunk(
   },
 );
 
+export const fetchOhlcvExchange = async (args: {
+  exchangeId: string;
+  symbol: string;
+  interval: string;
+  limit: number;
+}) => {
+  try {
+    const ExchangeClass = (ccxt as any)[args.exchangeId] || ccxt.bitget;
+
+    if (!ExchangeClass) {
+      throw new Error(`Exchange ${args.exchangeId} not found`);
+    }
+
+    const exchange = new ExchangeClass();
+    // Fetch the OHLCV array: [ timestamp, open, high, low, close, volume ]
+    const ohlcvData: [number, number, number, number, number, number][] =
+      await exchange.fetchOHLCV(
+        args.symbol,
+        args.interval,
+        undefined,
+        args.limit,
+      );
+
+    if (!ohlcvData.length) {
+      throw new Error('No OHLCV data returned from exchange');
+    }
+
+    const ohlcv = ohlcvData.map(candle => ({
+      timestamp: candle[0],
+      open: candle[1],
+      high: candle[2],
+      low: candle[3],
+      close: candle[4],
+      volume: candle[5],
+    }));
+
+    return {exchangeId: args.exchangeId, ohlcv};
+  } catch (error: any) {
+    throw new Error(
+      `Failed to fetch ohlcv for ${args.exchangeId}: ${error.message}`,
+    );
+  }
+};
+
+export const fetchTickerExchange = async (args: {
+  exchangeId: string;
+  symbol: string;
+}) => {
+  try {
+    const ExchangeClass = (ccxt as any)[args.exchangeId] || ccxt.bitget;
+
+    if (!ExchangeClass) {
+      throw new Error(`Exchange ${args.exchangeId} not found`);
+    }
+
+    const exchange = new ExchangeClass();
+    const tickersData = await exchange.fetchTicker(args.symbol);
+
+    const ticker: Ticker = {
+      symbol: tickersData?.info?.symbol,
+      last: tickersData.last || 0,
+      percentage: tickersData.percentage || 0,
+      quoteVolume: tickersData.quoteVolume || 0,
+      baseVolume: tickersData.baseVolume || 0,
+      high: tickersData.high || 0,
+      low: tickersData.low || 0,
+      bid: tickersData.bid || 0,
+      ask: tickersData.ask || 0,
+      timestamp: tickersData.timestamp || Date.now(),
+    };
+
+    return {exchangeId: args.exchangeId, ticker};
+  } catch (error: any) {
+    throw new Error(
+      `Failed to fetch tickers for ${args.exchangeId}: ${error.message}`,
+    );
+  }
+};
+
+export const fetchTicker = createAsyncThunk(
+  'ccxt/fetchTicker',
+  fetchTickerExchange,
+);
+
 export const fetchTickers = createAsyncThunk(
   'ccxt/fetchTickers',
   async (exchangeId: string) => {

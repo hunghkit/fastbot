@@ -11,6 +11,7 @@ export type RootStackParamList = {
   MainTabs: undefined;
   Dashboard: undefined;
   Bot: undefined;
+  BotDetail: {botId: string};
   EmailOtpVerify: {email: string};
   ResetPassword: {email: string};
   SendEmail: undefined;

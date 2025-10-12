@@ -6,8 +6,6 @@ import {
   StyleSheet,
   Alert,
   RefreshControl,
-  Modal,
-  TextInput,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import {useNavigation} from '@react-navigation/native';
@@ -19,8 +17,6 @@ import {scaleH, scaleW} from '../../utils/dimensions';
 import {useBotSettings} from '../../store/botSettings/hooks';
 import {useMultiExchangeData} from '../../hooks/useMultiExchangeData';
 import {selectActiveExchanges} from '../../store/exchange/selectors';
-import SwitchControl from '../../components/SettingsComponents/SwitchControl';
-import MultiExchangeDataView from '../../components/MultiExchangeDataView/MultiExchangeDataView';
 import {RootStackScreenProps} from '../../../@types/navigation';
 import {
   useBotManagement,
@@ -31,6 +27,7 @@ import {
 } from '../../store/botManagement/hooks';
 import {Bot, BotSettings} from '../../store/botManagement';
 import BotConfigModal from '../../components/BotConfigModal/BotConfigModal';
+import BotDetailModal from '../../components/BotDetailModal';
 
 const BotScreen = () => {
   const navigation =
@@ -56,6 +53,7 @@ const BotScreen = () => {
 
   const [refreshing, setRefreshing] = useState(false);
   const [showConfigModal, setShowConfigModal] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedBot, setSelectedBot] = useState<Bot | null>(null);
   const [configModalType, setConfigModalType] = useState<'new' | 'edit'>('new');
 
@@ -121,6 +119,16 @@ const BotScreen = () => {
     setConfigModalType('edit');
     setSelectedBot(bot);
     setShowConfigModal(true);
+  }, []);
+
+  const openBotDetailModal = useCallback((bot: Bot) => {
+    setSelectedBot(bot);
+    setShowDetailModal(true);
+  }, []);
+
+  const closeDetailModal = useCallback(() => {
+    setShowDetailModal(false);
+    setSelectedBot(null);
   }, []);
 
   const closeConfigModal = useCallback(() => {
@@ -230,7 +238,9 @@ const BotScreen = () => {
 
   // Bot Card Component
   const BotCard: React.FC<{bot: Bot}> = ({bot}) => (
-    <View style={styles.botCard}>
+    <TouchableOpacity
+      style={styles.botCard}
+      onPress={() => openBotDetailModal(bot)}>
       <View style={styles.botCardHeader}>
         <View style={styles.botInfo}>
           <Text font="bold" size={16} color="white">
@@ -379,7 +389,7 @@ const BotScreen = () => {
           </>
         )}
       </View>
-    </View>
+    </TouchableOpacity>
   );
 
   const renderHeader = () => (
@@ -532,6 +542,13 @@ const BotScreen = () => {
         onClose={closeConfigModal}
         botId={selectedBot?.id}
         isNewBot={configModalType === 'new'}
+      />
+
+      {/* Bot Detail Modal */}
+      <BotDetailModal
+        visible={showDetailModal}
+        onClose={closeDetailModal}
+        botId={selectedBot?.id || ''}
       />
     </LayoutContainer>
   );

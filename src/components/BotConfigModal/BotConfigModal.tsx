@@ -1077,10 +1077,10 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
             Mức đòn bẩy cho trading (1x = không đòn bẩy)
           </Text>
           <SliderControl
-            value={localSettings.leverage || 1}
+            value={localSettings.leverage || 5}
             onValueChange={value => updateLocalSetting('leverage', value)}
             minimumValue={1}
-            maximumValue={20}
+            maximumValue={100}
             step={1}
             suffix="x"
           />

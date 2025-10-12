@@ -20,6 +20,7 @@ import LockScreen from '../screens/Lock/LockScreen';
 import CurrencyDetailScreen from '../screens/CurrencyDetail/CurrencyDetailScreen';
 import AllPositionsScreen from '../screens/AllPositions/AllPositionsScreen';
 import AllOrdersScreen from '../screens/AllOrders/AllOrdersScreen';
+import BotDetailScreen from '../screens/BotDetail/BotDetailScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import ExchangeConnectedScreen from '../screens/ExchangeConnected/ExchangeConnectedScreen';
 import ExchangeDataDetailScreen from '../screens/ExchangeDataDetail/ExchangeDataDetailScreen';
@@ -87,6 +88,7 @@ const MainNavigation = () => {
         />
         <MainStack.Screen name="AllPositions" component={AllPositionsScreen} />
         <MainStack.Screen name="AllOrders" component={AllOrdersScreen} />
+        <MainStack.Screen name="BotDetail" component={BotDetailScreen} />
       </MainStack.Navigator>
     </NavigationContainer>
   );

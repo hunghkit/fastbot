@@ -48,7 +48,6 @@ import {
   XCircle,
   Play,
   Pause,
-  Stop,
   RefreshCw,
   Download,
   Upload,
@@ -58,12 +57,9 @@ import {
   Trash2,
   Save,
   Filter,
-  SortAsc,
-  SortDesc,
   MoreHorizontal,
   MoreVertical,
   Menu,
-  Close,
   Maximize,
   Minimize,
   ExternalLink,
@@ -94,8 +90,6 @@ import {
   Coins,
   Bitcoin,
   Ethereum,
-  Pencil,
-  PencilOff,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -121,6 +115,7 @@ export type IconName =
   | 'trending-down'
   | 'dollar-sign'
   | 'bar-chart-3'
+  | 'bar-chart-2'
   | 'pie-chart'
   | 'activity'
   | 'bell'
@@ -145,6 +140,7 @@ export type IconName =
   | 'play'
   | 'pause'
   | 'stop'
+  | 'list'
   | 'refresh-cw'
   | 'download'
   | 'upload'
@@ -154,8 +150,6 @@ export type IconName =
   | 'trash-2'
   | 'save'
   | 'filter'
-  | 'sort-asc'
-  | 'sort-desc'
   | 'more-horizontal'
   | 'more-vertical'
   | 'menu'
@@ -190,8 +184,8 @@ export type IconName =
   | 'coins'
   | 'bitcoin'
   | 'ethereum'
-  | 'pencil-off'
-  | 'pencil';
+  | 'pencil'
+  | 'pencil-off';
 
 // Icon mapping
 const iconMap: Record<IconName, LucideIcon> = {
@@ -215,6 +209,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   'trending-down': TrendingDown,
   'dollar-sign': DollarSign,
   'bar-chart-3': BarChart3,
+  'bar-chart-2': BarChart3,
   'pie-chart': PieChart,
   activity: Activity,
   bell: Bell,
@@ -238,7 +233,8 @@ const iconMap: Record<IconName, LucideIcon> = {
   'x-circle': XCircle,
   play: Play,
   pause: Pause,
-  stop: Stop,
+  list: Menu, // Use Menu for list
+  stop: X, // Use X icon for stop (square-like appearance)
   'refresh-cw': RefreshCw,
   download: Download,
   upload: Upload,
@@ -248,12 +244,10 @@ const iconMap: Record<IconName, LucideIcon> = {
   'trash-2': Trash2,
   save: Save,
   filter: Filter,
-  'sort-asc': SortAsc,
-  'sort-desc': SortDesc,
   'more-horizontal': MoreHorizontal,
   'more-vertical': MoreVertical,
   menu: Menu,
-  close: Close,
+  close: X, // Use X for close
   maximize: Maximize,
   minimize: Minimize,
   'external-link': ExternalLink,
@@ -284,8 +278,8 @@ const iconMap: Record<IconName, LucideIcon> = {
   coins: Coins,
   bitcoin: Bitcoin,
   ethereum: Ethereum,
-  pencil: Pencil,
-  'pencil-off': PencilOff,
+  pencil: Edit, // Use Edit for pencil
+  'pencil-off': Edit, // Use Edit for pencil-off (same icon)
 };
 
 export interface IconProps {

@@ -1,12 +1,16 @@
 // Format utilities for cryptocurrency data
-export const formatPrice = (price: number): string => {
+export const formatPrice = (price?: number): string => {
+  if (!price) {
+    return '-';
+  }
+
   if (price >= 1) {
     return price.toFixed(2);
   } else if (price >= 0.01) {
     return price.toFixed(4);
-  } else {
-    return price.toFixed(6);
   }
+
+  return price.toFixed(6);
 };
 
 export const formatVolume = (volume: number): string => {

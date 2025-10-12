@@ -20,6 +20,8 @@
 		8AA3607946C349F8A9D2238C /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DBF1F4925F064BD6A05B6493 /* Inter-Bold.ttf */; };
 		CA3EE12F0FF34464A529182F /* Inter-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D4B466D7B36E4E93861AC9DD /* Inter-Light.ttf */; };
 		D461A7B7E9EA404D8132E95C /* Inter-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3379424F337B4C54BC4AEB9C /* Inter-ExtraBold.ttf */; };
+		D63D2F162E9B42E5003D34CD /* place-charting-library-here in Resources */ = {isa = PBXBuildFile; fileRef = D63D2F142E9B42E5003D34CD /* place-charting-library-here */; };
+		D63D2F172E9B42E5003D34CD /* place-charting-library-here in Resources */ = {isa = PBXBuildFile; fileRef = D63D2F142E9B42E5003D34CD /* place-charting-library-here */; };
 		ED4AA9B6C3BA498FB9EABDBF /* Inter-Black.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 994D96946BC348A8BD17E783 /* Inter-Black.ttf */; };
 		FDEA21A6DFF84C4EBF9CC763 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 29981B1D50DD4B8B9210391F /* Inter-Medium.ttf */; };
 /* End PBXBuildFile section */
@@ -58,6 +60,7 @@
 		994D96946BC348A8BD17E783 /* Inter-Black.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-Black.ttf"; path = "../src/assets/fonts/Inter-Black.ttf"; sourceTree = "<group>"; };
 		C68155C76DAF46F982E63541 /* Inter-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-Regular.ttf"; path = "../src/assets/fonts/Inter-Regular.ttf"; sourceTree = "<group>"; };
 		D4B466D7B36E4E93861AC9DD /* Inter-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-Light.ttf"; path = "../src/assets/fonts/Inter-Light.ttf"; sourceTree = "<group>"; };
+		D63D2F142E9B42E5003D34CD /* place-charting-library-here */ = {isa = PBXFileReference; lastKnownFileType = text; path = "place-charting-library-here"; sourceTree = "<group>"; };
 		DBF1F4925F064BD6A05B6493 /* Inter-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-Bold.ttf"; path = "../src/assets/fonts/Inter-Bold.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -147,6 +150,7 @@
 		83CBB9F61A601CBA00E9B192 = {
 			isa = PBXGroup;
 			children = (
+				D63D2F152E9B42E5003D34CD /* charting_library */,
 				13B07FAE1A68108700A75B9A /* fastbot */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				00E356EF1AD99517003FC87E /* fastbotTests */,
@@ -178,6 +182,14 @@
 				89C6BE57DB24E9ADA2F236DE /* Pods-fastbot-fastbotTests.release.xcconfig */,
 			);
 			path = Pods;
+			sourceTree = "<group>";
+		};
+		D63D2F152E9B42E5003D34CD /* charting_library */ = {
+			isa = PBXGroup;
+			children = (
+				D63D2F142E9B42E5003D34CD /* place-charting-library-here */,
+			);
+			path = charting_library;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -268,6 +280,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D63D2F162E9B42E5003D34CD /* place-charting-library-here in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -284,6 +297,7 @@
 				FDEA21A6DFF84C4EBF9CC763 /* Inter-Medium.ttf in Resources */,
 				34A22FB15E394259AD291221 /* Inter-Regular.ttf in Resources */,
 				1DF3B17F56D5493E8A46F76E /* Inter-SemiBold.ttf in Resources */,
+				D63D2F172E9B42E5003D34CD /* place-charting-library-here in Resources */,
 				41439FED28F540348B889069 /* Inter-Thin.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -671,6 +685,7 @@
 					"-ld_classic",
 					"-Wl",
 					"-ld_classic",
+					"-Wl -ld_classic ",
 				);
 				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
@@ -751,6 +766,7 @@
 					"-ld_classic",
 					"-Wl",
 					"-ld_classic",
+					"-Wl -ld_classic ",
 				);
 				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;

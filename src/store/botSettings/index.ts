@@ -104,10 +104,6 @@ const initialState: BotSettingsState = {
   leverage: 10,
   orderType: 'Market',
   takeProfitCount: 4,
-  takeProfitLevels: [
-    {id: '1', percent: 25, ratio: 1.5},
-    {id: '2', percent: 50, ratio: 2.0},
-  ],
 
   // Strategy Settings
   strategyType: 'Trend',

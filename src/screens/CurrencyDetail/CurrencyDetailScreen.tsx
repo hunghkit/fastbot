@@ -37,6 +37,7 @@ import {Icon} from '../../components/Icon';
 import {SliderControl} from '../../components/SettingsComponents';
 import SymbolSettings from '../../components/SymbolSettings/SymbolSettings';
 import {useSymbolSettings} from '../../store/symbolSettings/hooks';
+import {ChartContainer} from '../../components/Chart';
 
 type CurrencyDetailScreenProps = {
   navigation: any;
@@ -472,17 +473,21 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                 alignItems: 'center',
                 gap: 8 * scaleH,
               }}>
-              {/* <TouchableOpacity onPress={handleChartPress}>
+              <TouchableOpacity
+                onPress={() => {
+                  // Scroll to chart section
+                  console.log('Chart button pressed');
+                }}>
                 <View
                   style={{
-                    backgroundColor: COLORS.inputPlaceHolder,
+                    backgroundColor: COLORS.buttonColor,
                     paddingHorizontal: 8 * scaleH,
                     paddingVertical: 6 * scaleH,
                     borderRadius: 4 * scaleH,
                   }}>
                   <Icon name="bar-chart-3" size={12} color="white" />
                 </View>
-              </TouchableOpacity> */}
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => setShowSymbolSettings(true)}>
                 <View
                   style={{
