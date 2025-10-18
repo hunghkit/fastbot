@@ -77,10 +77,20 @@ export interface BotSettings {
   supplyStrength: number;
   demandStrength: number;
 
+  // Stop Loss Settings
+  stopLossMode: 'risk' | 'price' | 'supply_demand';
+  stopLossPrice: number;
+  stopLossCandles: number;
+  stopLossSupplyDemandEnabled: boolean;
+
   // DCA Strategy Settings
   dcaLevels: number;
   dcaStepPercent: number;
   dcaMaxLevels: number;
+  dcaEnabled: boolean;
+  dcaMode: 'price' | 'percentage';
+  dcaPrice: number;
+  dcaPercentage: number;
 
   // Grid Strategy Settings
   gridSpacing: number;
@@ -141,7 +151,7 @@ const defaultBotSettings: BotSettings = {
   // Strategy Settings
   strategyType: 'Trend',
   mainTimeframe: '1h',
-  emaSettings: [34, 89, 200],
+  emaSettings: [21, 50, 89, 200],
   rsiPeriod: 14,
   rsiOverbought: 70,
   rsiOversold: 30,
@@ -158,10 +168,20 @@ const defaultBotSettings: BotSettings = {
   supplyStrength: 50,
   demandStrength: 50,
 
+  // Stop Loss Settings
+  stopLossMode: 'risk',
+  stopLossPrice: 0,
+  stopLossCandles: 20,
+  stopLossSupplyDemandEnabled: false,
+
   // DCA Strategy Settings
   dcaLevels: 5,
   dcaStepPercent: 2.0,
   dcaMaxLevels: 10,
+  dcaEnabled: false,
+  dcaMode: 'percentage',
+  dcaPrice: 0,
+  dcaPercentage: 5,
 
   // Grid Strategy Settings
   gridSpacing: 1.0,
@@ -309,15 +329,20 @@ const botManagementSlice = createSlice({
     },
     createBotFromMaster: (
       state,
-      action: PayloadAction<{name: string; exchange: string; symbol: string}>,
+      action: PayloadAction<{
+        name: string;
+        exchange: string;
+        symbol: string;
+        customSettings?: any;
+      }>,
     ) => {
       if (state.masterSettings) {
-        const {name, exchange, symbol} = action.payload;
+        const {name, exchange, symbol, customSettings} = action.payload;
         const newBot: Bot = {
           id: Date.now().toString(),
           name,
           status: 'stopped',
-          strategy: 'Manual',
+          strategy: state.masterSettings.settings.strategyType || 'Manual',
           exchange,
           symbol,
           stats: {
@@ -328,7 +353,9 @@ const botManagementSlice = createSlice({
             activeOrders: 0,
             dailyPnl: 0,
           },
-          settings: {...state.masterSettings.settings},
+          settings: customSettings
+            ? {...state.masterSettings.settings, ...customSettings}
+            : {...state.masterSettings.settings},
           createdAt: new Date().toISOString().split('T')[0],
           lastActive: new Date().toISOString().split('T')[0],
         };

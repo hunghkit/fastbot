@@ -112,12 +112,6 @@ const BottomTabNavigator: React.FC = () => {
         component={BotScreen}
         options={{
           tabBarLabel: 'Bot',
-          tabBarLabelStyle: {
-            fontSize: 12 * scaleH,
-            fontWeight: '600',
-            marginTop: 6 * scaleH,
-            color: COLORS.buttonColor,
-          },
         }}
       />
       <Tab.Screen

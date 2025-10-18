@@ -48,15 +48,38 @@ export interface BotSettingsState {
   supplyStrength: number;
   demandStrength: number;
 
+  // Stop Loss Settings
+  stopLossMode: 'risk' | 'price' | 'supply_demand';
+  stopLossPrice: number;
+  stopLossCandles: number;
+  stopLossSupplyDemandEnabled: boolean;
+
   // DCA Strategy Settings
   dcaLevels: number;
   dcaStepPercent: number;
   dcaMaxLevels: number;
+  dcaEnabled: boolean;
+  dcaMode: 'price' | 'percentage';
+  dcaPrice: number;
+  dcaPercentage: number;
 
   // Grid Strategy Settings
   gridSpacing: number;
   gridLevels: number;
   gridRebalancePercent: number;
+  gridRangePercent: number; // Khoảng giá grid xung quanh current price
+  gridSLDistancePercent: number; // Khoảng cách SL từ grid range
+
+  // Grid TP/SL Settings
+  gridTPMode: 'percentage' | 'supply_demand' | 'fixed';
+  gridTPPercentage: number;
+  gridTPFixedPrice: number;
+  gridTPSupplyDemandEnabled: boolean;
+
+  gridSLMode: 'percentage' | 'supply_demand' | 'fixed';
+  gridSLPercentage: number;
+  gridSLFixedPrice: number;
+  gridSLSupplyDemandEnabled: boolean;
 
   // Trading Pairs
   whitelist: string[];
@@ -104,11 +127,12 @@ const initialState: BotSettingsState = {
   leverage: 10,
   orderType: 'Market',
   takeProfitCount: 4,
+  takeProfitLevels: [],
 
   // Strategy Settings
   strategyType: 'Trend',
   mainTimeframe: '1h',
-  emaSettings: [34, 89, 200],
+  emaSettings: [21, 50, 89, 200],
   rsiPeriod: 14,
   rsiOverbought: 70,
   rsiOversold: 30,
@@ -125,15 +149,38 @@ const initialState: BotSettingsState = {
   supplyStrength: 50,
   demandStrength: 50,
 
+  // Stop Loss Settings
+  stopLossMode: 'risk',
+  stopLossPrice: 0,
+  stopLossCandles: 20,
+  stopLossSupplyDemandEnabled: false,
+
   // DCA Strategy Settings
   dcaLevels: 5,
   dcaStepPercent: 2.0,
   dcaMaxLevels: 10,
+  dcaEnabled: false,
+  dcaMode: 'percentage',
+  dcaPrice: 0,
+  dcaPercentage: 5,
 
   // Grid Strategy Settings
   gridSpacing: 1.0,
   gridLevels: 10,
   gridRebalancePercent: 5.0,
+  gridRangePercent: 3.0, // Khoảng giá grid 3% mặc định
+  gridSLDistancePercent: 2.0, // SL cách grid range 2% mặc định
+
+  // Grid TP/SL Settings
+  gridTPMode: 'percentage',
+  gridTPPercentage: 2.0,
+  gridTPFixedPrice: 0,
+  gridTPSupplyDemandEnabled: false,
+
+  gridSLMode: 'percentage',
+  gridSLPercentage: 1.0,
+  gridSLFixedPrice: 0,
+  gridSLSupplyDemandEnabled: false,
 
   // Trading Pairs
   whitelist: ['BTCUSDT', 'ETHUSDT', 'ADAUSDT'],
@@ -152,7 +199,6 @@ const initialState: BotSettingsState = {
   // UI State
   activeTab: 'exchange',
   expandedSections: {
-    exchange: true,
     risk: false,
     order: false,
     strategy: false,
@@ -289,6 +335,23 @@ const botSettingsSlice = createSlice({
       state.demandStrength = action.payload;
     },
 
+    // Stop Loss Actions
+    setStopLossMode: (
+      state,
+      action: PayloadAction<'risk' | 'price' | 'supply_demand'>,
+    ) => {
+      state.stopLossMode = action.payload;
+    },
+    setStopLossPrice: (state, action: PayloadAction<number>) => {
+      state.stopLossPrice = action.payload;
+    },
+    setStopLossCandles: (state, action: PayloadAction<number>) => {
+      state.stopLossCandles = action.payload;
+    },
+    setStopLossSupplyDemandEnabled: (state, action: PayloadAction<boolean>) => {
+      state.stopLossSupplyDemandEnabled = action.payload;
+    },
+
     // DCA Strategy Actions
     setDcaLevels: (state, action: PayloadAction<number>) => {
       state.dcaLevels = action.payload;
@@ -298,6 +361,18 @@ const botSettingsSlice = createSlice({
     },
     setDcaMaxLevels: (state, action: PayloadAction<number>) => {
       state.dcaMaxLevels = action.payload;
+    },
+    setDcaEnabled: (state, action: PayloadAction<boolean>) => {
+      state.dcaEnabled = action.payload;
+    },
+    setDcaMode: (state, action: PayloadAction<'price' | 'percentage'>) => {
+      state.dcaMode = action.payload;
+    },
+    setDcaPrice: (state, action: PayloadAction<number>) => {
+      state.dcaPrice = action.payload;
+    },
+    setDcaPercentage: (state, action: PayloadAction<number>) => {
+      state.dcaPercentage = action.payload;
     },
 
     // Grid Strategy Actions
@@ -309,6 +384,46 @@ const botSettingsSlice = createSlice({
     },
     setGridRebalancePercent: (state, action: PayloadAction<number>) => {
       state.gridRebalancePercent = action.payload;
+    },
+    setGridRangePercent: (state, action: PayloadAction<number>) => {
+      state.gridRangePercent = action.payload;
+    },
+    setGridSLDistancePercent: (state, action: PayloadAction<number>) => {
+      state.gridSLDistancePercent = action.payload;
+    },
+
+    // Grid TP Actions
+    setGridTPMode: (
+      state,
+      action: PayloadAction<'percentage' | 'supply_demand' | 'fixed'>,
+    ) => {
+      state.gridTPMode = action.payload;
+    },
+    setGridTPPercentage: (state, action: PayloadAction<number>) => {
+      state.gridTPPercentage = action.payload;
+    },
+    setGridTPFixedPrice: (state, action: PayloadAction<number>) => {
+      state.gridTPFixedPrice = action.payload;
+    },
+    setGridTPSupplyDemandEnabled: (state, action: PayloadAction<boolean>) => {
+      state.gridTPSupplyDemandEnabled = action.payload;
+    },
+
+    // Grid SL Actions
+    setGridSLMode: (
+      state,
+      action: PayloadAction<'percentage' | 'supply_demand' | 'fixed'>,
+    ) => {
+      state.gridSLMode = action.payload;
+    },
+    setGridSLPercentage: (state, action: PayloadAction<number>) => {
+      state.gridSLPercentage = action.payload;
+    },
+    setGridSLFixedPrice: (state, action: PayloadAction<number>) => {
+      state.gridSLFixedPrice = action.payload;
+    },
+    setGridSLSupplyDemandEnabled: (state, action: PayloadAction<boolean>) => {
+      state.gridSLSupplyDemandEnabled = action.payload;
     },
 
     // Trading Pairs Actions
@@ -417,15 +532,36 @@ export const {
   setSupplyStrength,
   setDemandStrength,
 
+  // Stop Loss Settings
+  setStopLossMode,
+  setStopLossPrice,
+  setStopLossCandles,
+  setStopLossSupplyDemandEnabled,
+
   // DCA Strategy Settings
   setDcaLevels,
   setDcaStepPercent,
   setDcaMaxLevels,
+  setDcaEnabled,
+  setDcaMode,
+  setDcaPrice,
+  setDcaPercentage,
 
   // Grid Strategy Settings
   setGridSpacing,
   setGridLevels,
   setGridRebalancePercent,
+
+  // Grid TP/SL Settings
+  setGridTPMode,
+  setGridTPPercentage,
+  setGridTPFixedPrice,
+  setGridTPSupplyDemandEnabled,
+
+  setGridSLMode,
+  setGridSLPercentage,
+  setGridSLFixedPrice,
+  setGridSLSupplyDemandEnabled,
 
   // Trading Pairs
   setWhitelist,

@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, StyleSheet, ScrollView} from 'react-native';
+import {View, StyleSheet, ScrollView, TouchableOpacity} from 'react-native';
 import Text from '../Text/Text';
 import {Icon} from '../Icon';
 import {COLORS} from '../../constants/theme';
@@ -32,13 +32,14 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
     adxStrength,
     ema21,
     ema50,
+    ema34,
     ema89,
     ema200,
     rsi,
     adx,
     supplyLevels,
     demandLevels,
-  } = useTechnicalAnalysis(exchangeId, symbol);
+  } = useTechnicalAnalysis(exchangeId, symbol, bot?.settings);
 
   // Debug: Log the data to see what we're getting
   console.log('TechnicalIndicatorsDisplay Debug:', {
@@ -219,8 +220,41 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
 
     const currentPrice = indicators.currentPrice;
     const settings = bot.settings;
-    // Calculate entry price (current price for now)
-    const entryPrice = currentPrice;
+
+    // Calculate entry price based on strategy
+    let entryPrice = currentPrice;
+
+    if (settings.strategyType === 'Trend' && ema21 && ema21 > 0) {
+      // For Trend strategy, entry should be near EMA21
+      const ema21Distance = Math.abs(currentPrice - ema21);
+      const ema21Percent = (ema21Distance / ema21) * 100;
+
+      // If price is too far from EMA21 (>2%), adjust entry to be closer
+      if (ema21Percent > 2) {
+        if (currentPrice > ema21) {
+          // Price above EMA21 - entry slightly above EMA21
+          entryPrice = ema21 * 1.005; // 0.5% above EMA21
+        } else {
+          // Price below EMA21 - entry slightly below EMA21
+          entryPrice = ema21 * 0.995; // 0.5% below EMA21
+        }
+      } else {
+        // Price is close to EMA21, use current price
+        entryPrice = currentPrice;
+      }
+
+      console.log('🎯 Trend Strategy Entry Calculation:', {
+        currentPrice,
+        ema21,
+        ema21Distance,
+        ema21Percent: ema21Percent.toFixed(2) + '%',
+        calculatedEntry: entryPrice,
+        strategy: 'Trend',
+      });
+    } else {
+      // For other strategies, use current price
+      entryPrice = currentPrice;
+    }
 
     // Calculate stop loss based on risk per trade
     const riskPercent = settings.riskPerTrade || 2;
@@ -269,13 +303,77 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
     let bullishSignals = 0;
     let bearishSignals = 0;
 
-    // EMA Analysis
-    if (ema21 > ema50 && ema50 > ema89 && ema89 > ema200) {
-      bullishSignals++;
-      reasons.push('EMA 21 > EMA 50 > EMA 89 > EMA 200 (Xu hướng tăng)');
-    } else if (ema21 < ema50 && ema50 < ema89 && ema89 < ema200) {
-      bearishSignals++;
-      reasons.push('EMA 21 < EMA 50 < EMA 89 < EMA 200 (Xu hướng giảm)');
+    // EMA Analysis - Trend Following Strategy
+    const emaPeriods = bot?.settings?.emaSettings || [21, 50, 89, 200];
+
+    if (emaPeriods.includes(21) && emaPeriods.includes(50)) {
+      // Trend Following strategy: EMA 21 vs EMA 50 là tín hiệu chính
+      if (ema21 > ema50) {
+        bullishSignals++;
+        reasons.push('EMA 21 > EMA 50 (Tín hiệu tăng chính)');
+
+        // Check if price is near EMA21 for entry confirmation
+        const currentPrice = indicators?.currentPrice || 0;
+        const ema21Distance = Math.abs(currentPrice - ema21);
+        const ema21Percent = (ema21Distance / ema21) * 100;
+
+        if (currentPrice > ema21 && ema21Percent <= 2) {
+          bullishSignals++;
+          reasons.push(
+            `Giá trên EMA21 và gần EMA21 (${ema21Percent.toFixed(1)}%)`,
+          );
+        } else if (ema21Percent > 2) {
+          reasons.push(
+            `Giá quá xa EMA21 (${ema21Percent.toFixed(1)}%) - Chờ pullback`,
+          );
+        }
+
+        // EMA 89 và 200 để tham khảo
+        if (ema50 > ema89 && ema89 > ema200) {
+          bullishSignals++;
+          reasons.push('EMA 50 > EMA 89 > EMA 200 (Xác nhận xu hướng tăng)');
+        } else if (ema50 < ema89 || ema89 < ema200) {
+          reasons.push('EMA 89/200 không đồng thuận (Cảnh báo)');
+        }
+      } else if (ema21 < ema50) {
+        bearishSignals++;
+        reasons.push('EMA 21 < EMA 50 (Tín hiệu giảm chính)');
+
+        // Check if price is near EMA21 for entry confirmation
+        const currentPrice = indicators?.currentPrice || 0;
+        const ema21Distance = Math.abs(currentPrice - ema21);
+        const ema21Percent = (ema21Distance / ema21) * 100;
+
+        if (currentPrice < ema21 && ema21Percent <= 2) {
+          bearishSignals++;
+          reasons.push(
+            `Giá dưới EMA21 và gần EMA21 (${ema21Percent.toFixed(1)}%)`,
+          );
+        } else if (ema21Percent > 2) {
+          reasons.push(
+            `Giá quá xa EMA21 (${ema21Percent.toFixed(1)}%) - Chờ pullback`,
+          );
+        }
+
+        // EMA 89 và 200 để tham khảo
+        if (ema50 < ema89 && ema89 < ema200) {
+          bearishSignals++;
+          reasons.push('EMA 50 < EMA 89 < EMA 200 (Xác nhận xu hướng giảm)');
+        } else if (ema50 > ema89 || ema89 > ema200) {
+          reasons.push('EMA 89/200 không đồng thuận (Cảnh báo)');
+        }
+      } else {
+        reasons.push('EMA 21 ≈ EMA 50 (Thị trường sideways)');
+      }
+    } else {
+      // Default EMA analysis
+      if (ema21 > ema50 && ema50 > ema89 && ema89 > ema200) {
+        bullishSignals++;
+        reasons.push('EMA 21 > EMA 50 > EMA 89 > EMA 200 (Xu hướng tăng)');
+      } else if (ema21 < ema50 && ema50 < ema89 && ema89 < ema200) {
+        bearishSignals++;
+        reasons.push('EMA 21 < EMA 50 < EMA 89 < EMA 200 (Xu hướng giảm)');
+      }
     }
 
     // RSI Analysis
@@ -304,6 +402,133 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
       }
     } else {
       reasons.push(`ADX ${adx.toFixed(1)} - Xu hướng yếu`);
+    }
+
+    // Grid Strategy Analysis - Updated theo yêu cầu: TP theo space với %, lệnh chỉ rải trong 1 khoảng giá, SL ở bên ngoài khoảng giá
+    if (bot?.settings?.strategyType === 'Grid') {
+      const currentPrice = indicators.currentPrice;
+      const gridSpacing = bot.settings?.gridSpacing || 1; // Default 1% spacing
+      const gridLevels = bot.settings?.gridLevels || 5; // Default 5 levels
+      const gridRangePercent = bot.settings?.gridRangePercent || 3; // Khoảng giá grid (3% mặc định)
+
+      // Tính toán khoảng giá grid xung quanh current price
+      const gridRangeUpper = currentPrice * (1 + gridRangePercent / 100);
+      const gridRangeLower = currentPrice * (1 - gridRangePercent / 100);
+
+      // Tính toán các mức grid trong khoảng giá
+      const gridLevelsAbove = [];
+      const gridLevelsBelow = [];
+
+      // Chỉ hiển thị 3 mức gần nhất
+      const maxDisplayLevels = 3;
+      const actualLevels = Math.min(gridLevels, maxDisplayLevels);
+
+      // Tạo các mức grid trong khoảng giá
+      for (let i = 1; i <= actualLevels; i++) {
+        const upperLevel = currentPrice * (1 + (gridSpacing * i) / 100);
+        const lowerLevel = currentPrice * (1 - (gridSpacing * i) / 100);
+
+        // Chỉ thêm mức nếu nằm trong khoảng giá grid
+        if (upperLevel <= gridRangeUpper) {
+          gridLevelsAbove.push(upperLevel);
+        }
+        if (lowerLevel >= gridRangeLower) {
+          gridLevelsBelow.push(lowerLevel);
+        }
+      }
+
+      // Tính toán TP levels theo space với % - TP sẽ theo khoảng cách grid spacing
+      const gridTPLevels = [];
+
+      // TP cho các lệnh BUY (grid levels below)
+      for (let i = 0; i < gridLevelsBelow.length; i++) {
+        const buyPrice = gridLevelsBelow[i];
+        const tpSpacing = gridSpacing; // TP theo cùng spacing với grid
+        const tpPrice = buyPrice * (1 + tpSpacing / 100); // TP = Buy Price + Grid Spacing %
+        const tpPercent = tpSpacing;
+
+        gridTPLevels.push({
+          id: `tp_buy_${i + 1}`,
+          price: tpPrice,
+          ratio: tpPercent / 100,
+          percent: tpPercent,
+          type: 'BUY_TP',
+          buyPrice: buyPrice,
+        });
+      }
+
+      // TP cho các lệnh SELL (grid levels above)
+      for (let i = 0; i < gridLevelsAbove.length; i++) {
+        const sellPrice = gridLevelsAbove[i];
+        const tpSpacing = gridSpacing; // TP theo cùng spacing với grid
+        const tpPrice = sellPrice * (1 - tpSpacing / 100); // TP = Sell Price - Grid Spacing %
+        const tpPercent = tpSpacing;
+
+        gridTPLevels.push({
+          id: `tp_sell_${i + 1}`,
+          price: tpPrice,
+          ratio: tpPercent / 100,
+          percent: tpPercent,
+          type: 'SELL_TP',
+          sellPrice: sellPrice,
+        });
+      }
+
+      // SL levels - Đặt ở bên ngoài khoảng giá grid
+      const gridSLLevels = [];
+      const slDistancePercent = bot.settings?.gridSLDistancePercent || 2; // Khoảng cách SL từ grid range
+
+      // SL cho BUY orders - ở dưới grid range
+      const buySLPrice = gridRangeLower * (1 - slDistancePercent / 100);
+      gridSLLevels.push({
+        id: 'sl_buy',
+        price: buySLPrice,
+        ratio: slDistancePercent / 100,
+        percent: slDistancePercent,
+        type: 'BUY_SL',
+        description: `SL cho BUY orders (${slDistancePercent}% dưới grid range)`,
+      });
+
+      // SL cho SELL orders - ở trên grid range
+      const sellSLPrice = gridRangeUpper * (1 + slDistancePercent / 100);
+      gridSLLevels.push({
+        id: 'sl_sell',
+        price: sellSLPrice,
+        ratio: slDistancePercent / 100,
+        percent: slDistancePercent,
+        type: 'SELL_SL',
+        description: `SL cho SELL orders (${slDistancePercent}% trên grid range)`,
+      });
+
+      reasons.push(
+        `Grid Strategy: ${gridLevels} levels, ${gridSpacing}% spacing`,
+      );
+      reasons.push(
+        `Khoảng giá: ${gridRangePercent}% (${formatPrice(
+          gridRangeLower,
+        )} - ${formatPrice(gridRangeUpper)})`,
+      );
+      reasons.push(
+        `TP theo space: ${gridSpacing}%, SL ngoài khoảng: ${slDistancePercent}%`,
+      );
+
+      // For Grid strategy, always show as ready
+      return {
+        signal: 'GRID',
+        signalText: 'Chiến lược Grid',
+        signalColor: COLORS.primaryColor,
+        analysis: `Grid ${gridLevels} mức, khoảng cách ${gridSpacing}%, TP theo space, SL ngoài khoảng`,
+        reasons: reasons.slice(0, 3),
+        gridLevelsAbove,
+        gridLevelsBelow,
+        gridTPLevels,
+        gridSLLevels,
+        actualLevels,
+        totalGridLevels: gridLevels,
+        gridRangeUpper,
+        gridRangeLower,
+        gridRangePercent,
+      };
     }
 
     // Supply/Demand Analysis
@@ -367,6 +592,7 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
 
     let stopLoss: number;
     let takeProfitLevels: any[];
+    let dcaLevels: any[] = [];
 
     // Generate takeProfitLevels based on takeProfitCount
     const takeProfitCount = bot.settings.takeProfitCount || 2;
@@ -374,6 +600,96 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
       takeProfitCount,
       riskPercent,
     );
+
+    // Calculate custom Stop Loss if enabled
+    if (bot.settings.stopLossMode === 'price' && bot.settings.stopLossPrice) {
+      stopLoss = bot.settings.stopLossPrice;
+      console.log('🔧 Fixed Price SL:', {
+        stopLossMode: bot.settings.stopLossMode,
+        stopLossPrice: bot.settings.stopLossPrice,
+        calculatedStopLoss: stopLoss,
+      });
+    } else if (
+      bot.settings.stopLossMode === 'supply_demand' &&
+      bot.settings.stopLossSupplyDemandEnabled
+    ) {
+      // Use supply/demand levels for SL
+      if (direction === 'SELL') {
+        // For SHORT: use nearest supply level above entry
+        const nearestSupply = supplyLevels.find(
+          (level: number) => level > entryPrice,
+        );
+        stopLoss = nearestSupply || entryPrice + riskAmount;
+      } else {
+        // For LONG: use nearest demand level below entry
+        const nearestDemand = demandLevels.find(
+          (level: number) => level < entryPrice,
+        );
+        stopLoss = nearestDemand || entryPrice - riskAmount;
+      }
+      console.log('🔧 Supply/Demand SL:', {
+        stopLossMode: bot.settings.stopLossMode,
+        direction,
+        stopLoss,
+        supplyLevels,
+        demandLevels,
+      });
+    } else {
+      // Default risk-based SL
+      if (direction === 'SELL') {
+        stopLoss = entryPrice + riskAmount; // SL above entry for short
+      } else {
+        stopLoss = entryPrice - riskAmount; // SL below entry for long
+      }
+      console.log('🔧 Risk-based SL:', {
+        stopLossMode: bot.settings.stopLossMode,
+        direction,
+        entryPrice,
+        riskAmount,
+        stopLoss,
+      });
+    }
+
+    // Calculate DCA levels if enabled
+    if (bot.settings.dcaEnabled && bot.settings.dcaLevels) {
+      const dcaLevelCount = bot.settings.dcaLevels;
+      const dcaStepPercent = bot.settings.dcaStepPercent || 2;
+
+      for (let i = 1; i <= dcaLevelCount; i++) {
+        let dcaPrice: number;
+
+        if (bot.settings.dcaMode === 'price' && bot.settings.dcaPrice) {
+          // Fixed price DCA
+          dcaPrice = bot.settings.dcaPrice;
+        } else if (
+          bot.settings.dcaMode === 'percentage' &&
+          bot.settings.dcaPercentage
+        ) {
+          // Percentage DCA
+          if (direction === 'SELL') {
+            dcaPrice =
+              entryPrice * (1 + (bot.settings.dcaPercentage / 100) * i);
+          } else {
+            dcaPrice =
+              entryPrice * (1 - (bot.settings.dcaPercentage / 100) * i);
+          }
+        } else {
+          // Default step-based DCA
+          if (direction === 'SELL') {
+            dcaPrice = entryPrice * (1 + (dcaStepPercent / 100) * i);
+          } else {
+            dcaPrice = entryPrice * (1 - (dcaStepPercent / 100) * i);
+          }
+        }
+
+        dcaLevels.push({
+          id: `dca_${i}`,
+          level: i,
+          price: dcaPrice,
+          percent: Math.abs(((dcaPrice - entryPrice) / entryPrice) * 100),
+        });
+      }
+    }
 
     if (direction === 'SELL') {
       // SHORT position
@@ -391,6 +707,7 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
         riskAmount,
         stopLoss,
         takeProfitLevels,
+        dcaLevels,
         direction: 'SHORT',
       });
     } else {
@@ -409,6 +726,7 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
         riskAmount,
         stopLoss,
         takeProfitLevels,
+        dcaLevels,
         direction: 'LONG',
       });
     }
@@ -421,11 +739,74 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
         // For LONG: sort TP levels in ascending order (lowest TP first)
         return direction === 'SELL' ? b.price - a.price : a.price - b.price;
       }),
+      dcaLevels,
       direction: direction === 'SELL' ? 'SHORT' : 'LONG',
     };
   };
 
   const finalBotLevels = updateBotLevelsForSignal();
+
+  // Create Order Function - To be integrated later
+  const createOrder = (orderData: {
+    entryPrice: number;
+    stopLoss: number;
+    takeProfitLevels: Array<{id: string; price: number; ratio: number}>;
+    dcaLevels?: Array<{id: string; price: number; level: number}>;
+    direction: 'LONG' | 'SHORT';
+    symbol: string;
+    exchange: string;
+    volume: number;
+    orderType: string;
+  }) => {
+    console.log('📋 Create Order Data:', {
+      symbol: orderData.symbol,
+      exchange: orderData.exchange,
+      direction: orderData.direction,
+      entryPrice: orderData.entryPrice,
+      stopLoss: orderData.stopLoss,
+      takeProfitLevels: orderData.takeProfitLevels,
+      dcaLevels: orderData.dcaLevels,
+      volume: orderData.volume,
+      orderType: orderData.orderType,
+    });
+
+    // TODO: Integrate with actual order creation logic
+    // This function will be implemented later for actual trading integration
+
+    return {
+      success: true,
+      orderId: `order_${Date.now()}`,
+      message: 'Order created successfully (placeholder)',
+    };
+  };
+
+  // Generate order data from bot levels
+  const generateOrderData = () => {
+    if (!bot || !finalBotLevels.entryPrice || !finalBotLevels.stopLoss) {
+      return null;
+    }
+
+    return {
+      entryPrice: finalBotLevels.entryPrice,
+      stopLoss: finalBotLevels.stopLoss,
+      takeProfitLevels: finalBotLevels.takeProfitLevels.map((tp: any) => ({
+        id: tp.id,
+        price: tp.price,
+        ratio: tp.ratio,
+      })),
+      dcaLevels: (finalBotLevels as any).dcaLevels?.map((dca: any) => ({
+        id: dca.id,
+        price: dca.price,
+        level: dca.level,
+      })),
+      direction: finalBotLevels.direction as 'LONG' | 'SHORT',
+      symbol: bot.symbol,
+      exchange: bot.exchange,
+      volume:
+        bot.settings?.fixedVolume || bot.settings?.percentAllocation || 100,
+      orderType: bot.settings?.orderType || 'Market',
+    };
+  };
 
   return (
     <View style={styles.container}>
@@ -460,11 +841,367 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
             </Text>
           </View>
           <Text size={12} color={COLORS.textDescription} marginTop={4 * scaleH}>
-            Dựa trên EMA 21, 50, 89, 200
+            Dựa trên EMA 21 vs EMA 50 (chính), EMA 89/200 (tham khảo)
           </Text>
         </View>
       </View>
+      {/* Bot Trading Levels */}
+      {bot && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Icon name="target" size={16} color={COLORS.textDescription} />
+            <Text font="medium" size={14} color="white" marginLeft={6 * scaleW}>
+              Mức giao dịch Bot
+            </Text>
+          </View>
 
+          {/* Trading Signal */}
+          <View style={styles.signalContainer}>
+            <View style={styles.signalHeader}>
+              <Icon
+                name={
+                  tradingSignal.signal === 'BUY'
+                    ? 'trending-up'
+                    : tradingSignal.signal === 'SELL'
+                    ? 'trending-down'
+                    : 'pause'
+                }
+                size={18}
+                color={tradingSignal.signalColor}
+              />
+              <Text
+                font="bold"
+                size={16}
+                color={tradingSignal.signalColor}
+                marginLeft={8 * scaleW}>
+                {tradingSignal.signalText}
+              </Text>
+            </View>
+
+            <Text
+              size={12}
+              color={COLORS.textDescription}
+              marginTop={4 * scaleH}>
+              {tradingSignal.analysis}
+            </Text>
+
+            {/* Signal Reasons */}
+            {tradingSignal.reasons.length > 0 && (
+              <View style={styles.reasonsContainer}>
+                <Text
+                  size={11}
+                  color={COLORS.textDescription}
+                  marginBottom={4 * scaleH}>
+                  Lý do phân tích:
+                </Text>
+                {tradingSignal.reasons.map((reason: string, index: number) => (
+                  <View key={index} style={styles.reasonItem}>
+                    <Icon
+                      name="check-circle"
+                      size={10}
+                      color={COLORS.textGreen}
+                    />
+                    <Text
+                      size={10}
+                      color={COLORS.textDescription}
+                      marginLeft={6 * scaleW}
+                      style={{flex: 1}}>
+                      {reason}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Grid Levels for Grid Strategy */}
+          {tradingSignal.signal === 'GRID' && (
+            <View style={styles.tradingLevelsContainer}>
+              {/* Grid Levels for Grid Strategy */}
+              {tradingSignal.gridLevelsAbove && (
+                <>
+                  <View style={styles.tradingLevelItem}>
+                    <View style={styles.levelIndicator}>
+                      <View
+                        style={[
+                          styles.levelBar,
+                          {backgroundColor: COLORS.primaryColor},
+                        ]}
+                      />
+                    </View>
+                    <Text font="medium" size={12} color="white">
+                      Grid Strategy - TP theo space, SL ngoài khoảng:
+                    </Text>
+                    <Text
+                      size={10}
+                      color={COLORS.textDescription}
+                      marginTop={4}>
+                      Khoảng giá: {tradingSignal.gridRangePercent || 3}% | Hiển
+                      thị {tradingSignal.actualLevels || 3} mức gần nhất
+                    </Text>
+                  </View>
+
+                  {/* Grid Range Display */}
+                  <View style={styles.tradingLevelItem}>
+                    <View style={styles.levelIndicator}>
+                      <View
+                        style={[
+                          styles.levelBar,
+                          {backgroundColor: COLORS.primaryColor},
+                        ]}
+                      />
+                    </View>
+                    <Text font="medium" size={12} color="white">
+                      Grid Range:
+                    </Text>
+                    <View style={{flex: 1, alignItems: 'flex-end'}}>
+                      <Text font="medium" size={12} color="white">
+                        {formatPrice(tradingSignal.gridRangeLower || 0)} -{' '}
+                        {formatPrice(tradingSignal.gridRangeUpper || 0)}
+                      </Text>
+                      <Text size={10} color={COLORS.textDescription}>
+                        ±{tradingSignal.gridRangePercent || 3}%
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Grid Above (Sell Levels) */}
+                  {tradingSignal.gridLevelsAbove.map(
+                    (level: number, index: number) => (
+                      <View
+                        key={`grid_above_${index}`}
+                        style={styles.tradingLevelItem}>
+                        <View style={styles.levelIndicator}>
+                          <View
+                            style={[
+                              styles.levelBar,
+                              {backgroundColor: COLORS.warning},
+                            ]}
+                          />
+                        </View>
+                        <Text font="medium" size={12} color="white">
+                          Sell {index + 1}:
+                        </Text>
+                        <View style={{flex: 1, alignItems: 'flex-end'}}>
+                          <Text font="medium" size={12} color="white">
+                            {formatPrice(level)}
+                          </Text>
+                          <Text size={10} color={COLORS.warning}>
+                            +
+                            {(
+                              ((level - indicators.currentPrice) /
+                                indicators.currentPrice) *
+                              100
+                            ).toFixed(1)}
+                            %
+                          </Text>
+                        </View>
+                      </View>
+                    ),
+                  )}
+
+                  {/* Current Price */}
+                  <View style={styles.tradingLevelItem}>
+                    <View style={styles.levelIndicator}>
+                      <View
+                        style={[
+                          styles.levelBar,
+                          {backgroundColor: COLORS.primaryColor},
+                        ]}
+                      />
+                    </View>
+                    <Text font="medium" size={12} color="white">
+                      Current:
+                    </Text>
+                    <View style={{flex: 1, alignItems: 'flex-end'}}>
+                      <Text font="medium" size={12} color="white">
+                        {formatPrice(indicators.currentPrice)}
+                      </Text>
+                      <Text size={10} color={COLORS.textDescription}>
+                        Center
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Grid Below (Buy Levels) */}
+                  {tradingSignal.gridLevelsBelow.map(
+                    (level: number, index: number) => (
+                      <View
+                        key={`grid_below_${index}`}
+                        style={styles.tradingLevelItem}>
+                        <View style={styles.levelIndicator}>
+                          <View
+                            style={[
+                              styles.levelBar,
+                              {backgroundColor: COLORS.textGreen},
+                            ]}
+                          />
+                        </View>
+                        <Text font="medium" size={12} color="white">
+                          Buy {index + 1}:
+                        </Text>
+                        <View style={{flex: 1, alignItems: 'flex-end'}}>
+                          <Text font="medium" size={12} color="white">
+                            {formatPrice(level)}
+                          </Text>
+                          <Text size={10} color={COLORS.textGreen}>
+                            -
+                            {(
+                              ((indicators.currentPrice - level) /
+                                indicators.currentPrice) *
+                              100
+                            ).toFixed(1)}
+                            %
+                          </Text>
+                        </View>
+                      </View>
+                    ),
+                  )}
+
+                  {/* Grid TP Levels - TP theo space với % */}
+                  {tradingSignal.gridTPLevels &&
+                    tradingSignal.gridTPLevels.length > 0 && (
+                      <>
+                        <View style={styles.tradingLevelItem}>
+                          <View style={styles.levelIndicator}>
+                            <View
+                              style={[
+                                styles.levelBar,
+                                {backgroundColor: COLORS.textGreen},
+                              ]}
+                            />
+                          </View>
+                          <Text font="medium" size={12} color="white">
+                            Grid TP Levels (TP theo space):
+                          </Text>
+                        </View>
+                        {tradingSignal.gridTPLevels.map((tp: any) => (
+                          <View key={tp.id} style={styles.tradingLevelItem}>
+                            <View style={styles.levelIndicator}>
+                              <View
+                                style={[
+                                  styles.levelBar,
+                                  {backgroundColor: COLORS.textGreen},
+                                ]}
+                              />
+                            </View>
+                            <Text font="medium" size={12} color="white">
+                              {tp.type === 'BUY_TP' ? 'BUY TP' : 'SELL TP'}{' '}
+                              {tp.id.split('_')[2]}:{' '}
+                              <Text size={10} color={COLORS.textDescription}>
+                                {tp.percent}% space
+                              </Text>
+                            </Text>
+                            <View style={{flex: 1, alignItems: 'flex-end'}}>
+                              <Text font="medium" size={12} color="white">
+                                {formatPrice(tp.price)}
+                              </Text>
+                              <Text size={10} color={COLORS.textGreen}>
+                                {tp.type === 'BUY_TP' ? '+' : '-'}
+                                {tp.percent}%
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                      </>
+                    )}
+
+                  {/* Grid SL Levels - SL ở bên ngoài khoảng giá */}
+                  {tradingSignal.gridSLLevels &&
+                    tradingSignal.gridSLLevels.length > 0 && (
+                      <>
+                        <View style={styles.tradingLevelItem}>
+                          <View style={styles.levelIndicator}>
+                            <View
+                              style={[
+                                styles.levelBar,
+                                {backgroundColor: COLORS.warning},
+                              ]}
+                            />
+                          </View>
+                          <Text font="medium" size={12} color="white">
+                            Grid SL Levels (SL ngoài khoảng):
+                          </Text>
+                        </View>
+                        {tradingSignal.gridSLLevels.map((sl: any) => (
+                          <View key={sl.id} style={styles.tradingLevelItem}>
+                            <View style={styles.levelIndicator}>
+                              <View
+                                style={[
+                                  styles.levelBar,
+                                  {backgroundColor: COLORS.warning},
+                                ]}
+                              />
+                            </View>
+                            <Text font="medium" size={12} color="white">
+                              {sl.type === 'BUY_SL' ? 'BUY SL' : 'SELL SL'}:{' '}
+                              <Text size={10} color={COLORS.textDescription}>
+                                {sl.percent}% ngoài khoảng
+                              </Text>
+                            </Text>
+                            <View style={{flex: 1, alignItems: 'flex-end'}}>
+                              <Text font="medium" size={12} color="white">
+                                {formatPrice(sl.price)}
+                              </Text>
+                              <Text size={10} color={COLORS.warning}>
+                                {sl.type === 'BUY_SL' ? '-' : '+'}
+                                {sl.percent}%
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                      </>
+                    )}
+                </>
+              )}
+
+              {/* Create Order Button */}
+              <TouchableOpacity
+                style={styles.createOrderButton}
+                onPress={() => {
+                  const orderData = generateOrderData();
+                  if (orderData) {
+                    const result = createOrder(orderData);
+                    console.log('📋 Order Creation Result:', result);
+                  }
+                }}>
+                <Icon name="plus" size={16} color="white" />
+                <Text
+                  font="medium"
+                  size={14}
+                  color="white"
+                  marginLeft={8 * scaleW}>
+                  Tạo lệnh giao dịch
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Show waiting message when signal is not ready */}
+          {(tradingSignal.signal === 'WAIT' ||
+            (tradingSignal.signal !== 'GRID' &&
+              tradingSignal.reasons.some((reason: string) =>
+                reason.includes('Chờ pullback'),
+              )) ||
+            (bot?.settings?.strategyType === 'Trend' &&
+              tradingSignal.signal !== 'GRID')) && (
+            <View style={styles.waitingContainer}>
+              <Icon name="clock" size={20} color={COLORS.textDescription} />
+              <Text
+                font="medium"
+                size={14}
+                color={COLORS.textDescription}
+                marginLeft={8 * scaleW}>
+                {tradingSignal.signal === 'WAIT'
+                  ? 'Đang phân tích dữ liệu...'
+                  : bot?.settings?.strategyType === 'Trend'
+                  ? 'Chiến lược Trend - Chờ tín hiệu rõ ràng'
+                  : 'Chờ pullback về gần EMA21 để vào lệnh'}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
       {/* EMA Indicators */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
@@ -473,43 +1210,79 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
             EMA (Exponential Moving Average)
           </Text>
         </View>
-
         <View style={styles.indicatorsGrid}>
-          <View style={styles.indicatorItem}>
-            <Text size={12} color={COLORS.textDescription}>
-              EMA 21
-            </Text>
-            <Text font="bold" size={14} color="white">
-              {formatPrice(ema21)}
-            </Text>
-          </View>
+          {/* Dynamic EMA display based on bot settings */}
+          {bot?.settings?.emaSettings?.map((period: number) => {
+            let emaValue = 0;
+            let emaLabel = `EMA ${period}`;
 
-          <View style={styles.indicatorItem}>
-            <Text size={12} color={COLORS.textDescription}>
-              EMA 50
-            </Text>
-            <Text font="bold" size={14} color="white">
-              {formatPrice(ema50)}
-            </Text>
-          </View>
+            switch (period) {
+              case 21:
+                emaValue = ema21;
+                break;
+              case 34:
+                emaValue = ema34;
+                break;
+              case 50:
+                emaValue = ema50;
+                break;
+              case 89:
+                emaValue = ema89;
+                break;
+              case 200:
+                emaValue = ema200;
+                break;
+              default:
+                emaValue = 0;
+            }
 
-          <View style={styles.indicatorItem}>
-            <Text size={12} color={COLORS.textDescription}>
-              EMA 89
-            </Text>
-            <Text font="bold" size={14} color="white">
-              {formatPrice(ema89)}
-            </Text>
-          </View>
-
-          <View style={styles.indicatorItem}>
-            <Text size={12} color={COLORS.textDescription}>
-              EMA 200
-            </Text>
-            <Text font="bold" size={14} color="white">
-              {formatPrice(ema200)}
-            </Text>
-          </View>
+            return (
+              <View key={period} style={styles.indicatorItem}>
+                <Text size={12} color={COLORS.textDescription}>
+                  {emaLabel}
+                </Text>
+                <Text font="bold" size={14} color="white">
+                  {formatPrice(emaValue)}
+                </Text>
+              </View>
+            );
+          }) || (
+            // Fallback to default EMAs if no settings
+            <>
+              <View style={styles.indicatorItem}>
+                <Text size={12} color={COLORS.textDescription}>
+                  EMA 21
+                </Text>
+                <Text font="bold" size={14} color="white">
+                  {formatPrice(ema21)}
+                </Text>
+              </View>
+              <View style={styles.indicatorItem}>
+                <Text size={12} color={COLORS.textDescription}>
+                  EMA 50
+                </Text>
+                <Text font="bold" size={14} color="white">
+                  {formatPrice(ema50)}
+                </Text>
+              </View>
+              <View style={styles.indicatorItem}>
+                <Text size={12} color={COLORS.textDescription}>
+                  EMA 89
+                </Text>
+                <Text font="bold" size={14} color="white">
+                  {formatPrice(ema89)}
+                </Text>
+              </View>
+              <View style={styles.indicatorItem}>
+                <Text size={12} color={COLORS.textDescription}>
+                  EMA 200
+                </Text>
+                <Text font="bold" size={14} color="white">
+                  {formatPrice(ema200)}
+                </Text>
+              </View>
+            </>
+          )}
         </View>
       </View>
 
@@ -558,6 +1331,109 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
           </View>
         </View>
       </View>
+
+      {/* DCA Settings */}
+      {bot && bot.settings?.dcaEnabled && (
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Icon name="bar-chart-2" size={16} color={COLORS.textDescription} />
+            <Text font="medium" size={14} color="white" marginLeft={6 * scaleW}>
+              Cài đặt DCA
+            </Text>
+          </View>
+
+          <View style={styles.dcaContainer}>
+            <View style={styles.dcaItem}>
+              <Icon name="settings" size={16} color={COLORS.textGreen} />
+              <Text
+                size={14}
+                color="white"
+                marginLeft={8 * scaleW}
+                marginRight={3 * scaleW}>
+                Trạng thái:
+              </Text>
+              <Text size={14} color={COLORS.textGreen} font="bold">
+                Bật
+              </Text>
+            </View>
+
+            {bot.settings.dcaMode && (
+              <View style={styles.dcaItem}>
+                <Icon name="target" size={16} color={COLORS.textDescription} />
+                <Text size={14} color="white" marginLeft={8 * scaleW}>
+                  Chế độ:
+                </Text>
+                <Text size={14} color={COLORS.textDescription}>
+                  {bot.settings.dcaMode === 'price'
+                    ? 'Giá cố định'
+                    : '% theo TP gần nhất'}
+                </Text>
+              </View>
+            )}
+
+            {bot.settings.dcaMode === 'price' && bot.settings.dcaPrice && (
+              <View style={styles.dcaItem}>
+                <Icon
+                  name="dollar-sign"
+                  size={16}
+                  color={COLORS.textDescription}
+                />
+                <Text size={14} color="white" marginLeft={8 * scaleW}>
+                  Giá DCA:
+                </Text>
+                <Text size={14} color={COLORS.textDescription}>
+                  {formatPrice(bot.settings.dcaPrice)}
+                </Text>
+              </View>
+            )}
+
+            {bot.settings.dcaMode === 'percentage' &&
+              bot.settings.dcaPercentage && (
+                <View style={styles.dcaItem}>
+                  <Icon
+                    name="activity"
+                    size={16}
+                    color={COLORS.textDescription}
+                  />
+                  <Text size={14} color="white" marginLeft={8 * scaleW}>
+                    Phần trăm:
+                  </Text>
+                  <Text size={14} color={COLORS.textDescription}>
+                    {bot.settings.dcaPercentage}%
+                  </Text>
+                </View>
+              )}
+
+            {bot.settings.dcaLevels && (
+              <View style={styles.dcaItem}>
+                <Icon name="list" size={16} color={COLORS.textDescription} />
+                <Text size={14} color="white" marginLeft={8 * scaleW}>
+                  Số cấp độ:
+                </Text>
+                <Text size={14} color={COLORS.textDescription}>
+                  {bot.settings.dcaLevels} levels
+                </Text>
+              </View>
+            )}
+
+            {bot.settings.dcaStepPercent && (
+              <View style={styles.dcaItem}>
+                <Icon
+                  name="arrow-up"
+                  size={16}
+                  color={COLORS.textDescription}
+                />
+                <Text size={14} color="white" marginLeft={8 * scaleW}>
+                  Bước DCA:
+                </Text>
+                <Text size={14} color={COLORS.textDescription}>
+                  {bot.settings.dcaStepPercent}%
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+      )}
 
       {/* Enhanced Supply & Demand Analysis */}
       <View style={styles.section}>
@@ -670,167 +1546,6 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
           </View>
         </View>
       </View>
-
-      {/* Bot Trading Levels */}
-      {bot && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Icon name="target" size={16} color={COLORS.textDescription} />
-            <Text font="medium" size={14} color="white" marginLeft={6 * scaleW}>
-              Mức giao dịch Bot
-            </Text>
-          </View>
-
-          {/* Trading Signal */}
-          <View style={styles.signalContainer}>
-            <View style={styles.signalHeader}>
-              <Icon
-                name={
-                  tradingSignal.signal === 'BUY'
-                    ? 'trending-up'
-                    : tradingSignal.signal === 'SELL'
-                    ? 'trending-down'
-                    : 'pause'
-                }
-                size={18}
-                color={tradingSignal.signalColor}
-              />
-              <Text
-                font="bold"
-                size={16}
-                color={tradingSignal.signalColor}
-                marginLeft={8 * scaleW}>
-                {tradingSignal.signalText}
-              </Text>
-            </View>
-
-            <Text
-              size={12}
-              color={COLORS.textDescription}
-              marginTop={4 * scaleH}>
-              {tradingSignal.analysis}
-            </Text>
-
-            {/* Signal Reasons */}
-            {tradingSignal.reasons.length > 0 && (
-              <View style={styles.reasonsContainer}>
-                <Text
-                  size={11}
-                  color={COLORS.textDescription}
-                  marginBottom={4 * scaleH}>
-                  Lý do phân tích:
-                </Text>
-                {tradingSignal.reasons.map((reason: string, index: number) => (
-                  <View key={index} style={styles.reasonItem}>
-                    <Icon
-                      name="check-circle"
-                      size={10}
-                      color={COLORS.textGreen}
-                    />
-                    <Text
-                      size={10}
-                      color={COLORS.textDescription}
-                      marginLeft={6 * scaleW}
-                      style={{flex: 1}}>
-                      {reason}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Entry, Stop Loss, Take Profit */}
-          <View style={styles.tradingLevelsContainer}>
-            {/* Entry Price */}
-            <View style={styles.tradingLevelItem}>
-              <View style={styles.levelIndicator}>
-                <View
-                  style={[
-                    styles.levelBar,
-                    {backgroundColor: COLORS.primaryColor},
-                  ]}
-                />
-              </View>
-              <Text font="medium" size={12} color="white">
-                Entry:
-              </Text>
-              <View style={{flex: 1, alignItems: 'flex-end'}}>
-                <Text font="medium" size={12} color="white">
-                  {formatPrice(finalBotLevels.entryPrice || 0)}
-                </Text>
-              </View>
-            </View>
-
-            {/* Stop Loss */}
-            <View style={styles.tradingLevelItem}>
-              <View style={styles.levelIndicator}>
-                <View
-                  style={[styles.levelBar, {backgroundColor: COLORS.warning}]}
-                />
-              </View>
-              <Text font="medium" size={12} color="white">
-                SL:
-              </Text>
-              <View style={{flex: 1, alignItems: 'flex-end'}}>
-                <Text font="medium" size={12} color="white">
-                  {formatPrice(finalBotLevels.stopLoss || 0)}
-                </Text>
-                <Text size={10} color={COLORS.warning}>
-                  {finalBotLevels.entryPrice && finalBotLevels.stopLoss
-                    ? `${(
-                        ((finalBotLevels.stopLoss - finalBotLevels.entryPrice) /
-                          finalBotLevels.entryPrice) *
-                        100
-                      ).toFixed(2)}%`
-                    : 'N/A'}
-                </Text>
-              </View>
-            </View>
-
-            {/* Take Profit Levels */}
-            {finalBotLevels.takeProfitLevels
-              .slice(0, 2)
-              .map((tp: any, index: number) => {
-                // Use the ratio from bot settings instead of calculating from price
-                const rrRatio = tp.ratio || '0.0';
-
-                return (
-                  <View key={tp.id} style={styles.tradingLevelItem}>
-                    <View style={styles.levelIndicator}>
-                      <View
-                        style={[
-                          styles.levelBar,
-                          {backgroundColor: COLORS.textGreen},
-                        ]}
-                      />
-                    </View>
-                    <Text font="medium" size={12} color="white">
-                      TP{tp.id}:{' '}
-                      <Text size={10} color={COLORS.textDescription}>
-                        {rrRatio}R
-                      </Text>
-                    </Text>
-                    <View style={{flex: 1, alignItems: 'flex-end'}}>
-                      <Text font="medium" size={12} color="white">
-                        {formatPrice(tp.price)}
-                      </Text>
-                      <Text size={10} color={COLORS.textGreen}>
-                        {finalBotLevels.entryPrice && tp.price
-                          ? `${(
-                              ((tp.price - finalBotLevels.entryPrice) /
-                                finalBotLevels.entryPrice) *
-                              100
-                            ).toFixed(2)}%`
-                          : 'N/A'}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })}
-          </View>
-        </View>
-      )}
 
       {/* Zone Analysis Summary */}
       <View style={styles.section}>
@@ -1184,6 +1899,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 4 * scaleH,
+  },
+  dcaContainer: {
+    backgroundColor: COLORS.darkColor,
+    borderRadius: 8 * scaleH,
+    padding: 12 * scaleH,
+  },
+  dcaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6 * scaleH,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.inputPlaceHolder,
+  },
+  createOrderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primaryColor,
+    borderRadius: 8 * scaleH,
+    paddingVertical: 12 * scaleH,
+    paddingHorizontal: 16 * scaleW,
+    marginTop: 12 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.primaryColor,
+  },
+  waitingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.darkColor,
+    borderRadius: 8 * scaleH,
+    paddingVertical: 16 * scaleH,
+    paddingHorizontal: 16 * scaleW,
+    marginTop: 12 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.inputPlaceHolder,
   },
 });
 

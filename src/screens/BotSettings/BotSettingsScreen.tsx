@@ -117,18 +117,17 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   navigation,
 }) => {
   // Redux hooks
-  const exchangeSettings = useExchangeSettings();
-  const riskManagement = useRiskManagement();
-  const orderSettings = useOrderSettings();
-  const strategySettings = useStrategySettings();
-  const tradingPairs = useTradingPairs();
-  const ui = useBotSettingsUI();
-  const activeExchanges = useSelector(selectActiveExchanges);
+  const exchangeSettings = useExchangeSettings() || {};
+  const riskManagement = useRiskManagement() || {};
+  const orderSettings = useOrderSettings() || {};
+  const strategySettings = useStrategySettings() || {};
+  const tradingPairs = useTradingPairs() || {};
+  const ui = useBotSettingsUI() || {};
+  const activeExchanges = useSelector(selectActiveExchanges) || [];
 
-  const {activeTab, expandedSections, setActiveTab, toggleSection} = ui;
+  const {activeTab, expandedSections, setActiveTab, toggleSection} = ui || {};
 
   const tabs = [
-    {id: 'exchange', icon: 'layers', label: 'Exchange'},
     {id: 'risk', icon: 'shield', label: 'Risk'},
     {id: 'order', icon: 'dollar-sign', label: 'Order'},
     {id: 'strategy', icon: 'trending-up', label: 'Strategy'},
@@ -139,13 +138,13 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
     <View style={styles.sectionContainer}>
       <SettingItem label="Exchange" input>
         <ExchangeDropdown
-          value={exchangeSettings.exchange}
-          options={activeExchanges.map(exchange => ({
-            id: exchange.id,
-            name: exchange.exchangeName,
-            isActive: exchange.isActive,
+          value={exchangeSettings?.exchange || 'binance'}
+          options={(activeExchanges || []).map(exchange => ({
+            id: exchange?.id || '',
+            name: exchange?.exchangeName || '',
+            isActive: exchange?.isActive || false,
           }))}
-          onValueChange={exchangeSettings.setExchange}
+          onValueChange={exchangeSettings?.setExchange || (() => {})}
           placeholder="Chọn sàn giao dịch"
         />
       </SettingItem>
@@ -176,25 +175,25 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
     <View style={styles.sectionContainer}>
       <SettingItem
         label="Risk per Trade"
-        description={`${riskManagement.riskPerTrade}% of balance`}
+        description={`${riskManagement?.riskPerTrade || 2}% of balance`}
         input>
         <SliderControl
-          value={riskManagement.riskPerTrade}
-          onValueChange={riskManagement.setRiskPerTrade}
+          value={riskManagement?.riskPerTrade || 2}
+          onValueChange={riskManagement?.setRiskPerTrade || (() => {})}
           minimumValue={1}
           maximumValue={10}
-          step={1}
+          step={0.5}
           suffix="%"
         />
       </SettingItem>
 
       <SettingItem
         label="Max Drawdown"
-        description={`${riskManagement.maxDrawdown}% maximum loss`}
+        description={`${riskManagement?.maxDrawdown || 15}% maximum loss`}
         input>
         <SliderControl
-          value={riskManagement.maxDrawdown}
-          onValueChange={riskManagement.setMaxDrawdown}
+          value={riskManagement?.maxDrawdown || 15}
+          onValueChange={riskManagement?.setMaxDrawdown || (() => {})}
           minimumValue={5}
           maximumValue={50}
           step={1}
@@ -203,7 +202,7 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
       </SettingItem>
       <SettingItem label="Trailing Stop" row>
         <Switch
-          value={riskManagement.trailingStop}
+          value={riskManagement?.trailingStop || false}
           onValueChange={handleTrailingStopChange}
           trackColor={{
             false: COLORS.text,
@@ -214,14 +213,14 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
         />
       </SettingItem>
 
-      {riskManagement.trailingStop && (
+      {(riskManagement?.trailingStop || false) && (
         <SettingItem
           label="Step Percent"
           description="Auto-adjust stop loss"
           input>
           <SliderControl
-            value={riskManagement.trailingStepPercent}
-            onValueChange={riskManagement.setTrailingStepPercent}
+            value={riskManagement?.trailingStepPercent || 0.5}
+            onValueChange={riskManagement?.setTrailingStepPercent || (() => {})}
             minimumValue={0.5}
             maximumValue={5}
             step={0.5}
@@ -645,8 +644,6 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
   );
   const renderActiveTabContent = () => {
     switch (activeTab) {
-      case 'exchange':
-        return renderExchangeSettings();
       case 'risk':
         return renderRiskManagement();
       case 'order':

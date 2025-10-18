@@ -78,6 +78,7 @@ import {
 } from './index';
 import {
   selectBotSettings,
+  selectExchangeSettings,
   selectRiskManagement,
   selectOrderSettings,
   selectStrategySettings,
@@ -123,7 +124,7 @@ export const useBotSettingsForSymbol = () => {
 // Exchange Settings Hook
 export const useExchangeSettings = () => {
   const dispatch = useDispatch();
-  const exchange = useSelector((state: any) => state.botSettings.exchange);
+  const exchangeSettings = useSelector(selectExchangeSettings);
 
   const actions = {
     setExchange: useCallback(
@@ -133,7 +134,7 @@ export const useExchangeSettings = () => {
   };
 
   return {
-    exchange,
+    ...exchangeSettings,
     ...actions,
   };
 };

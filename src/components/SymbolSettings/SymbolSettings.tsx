@@ -316,7 +316,7 @@ const SymbolSettings: React.FC<SymbolSettingsProps> = ({
               onValueChange={value =>
                 handleSettingChange('takeProfitPercentage', value)
               }
-              minimumValue={1}
+              minimumValue={0.5}
               maximumValue={20}
               step={0.5}
               suffix=" %"

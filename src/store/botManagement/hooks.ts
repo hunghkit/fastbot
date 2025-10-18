@@ -117,8 +117,8 @@ export const useBotManagement = () => {
   );
 
   const createBotFromMasterAction = useCallback(
-    (name: string, exchange: string, symbol: string) => {
-      dispatch(createBotFromMaster({name, exchange, symbol}));
+    (name: string, exchange: string, symbol: string, customSettings?: any) => {
+      dispatch(createBotFromMaster({name, exchange, symbol, customSettings}));
     },
     [dispatch],
   );

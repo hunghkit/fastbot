@@ -116,6 +116,7 @@ export type IconName =
   | 'dollar-sign'
   | 'bar-chart-3'
   | 'bar-chart-2'
+  | 'bar-chart'
   | 'pie-chart'
   | 'activity'
   | 'bell'
@@ -210,6 +211,7 @@ const iconMap: Record<IconName, LucideIcon> = {
   'dollar-sign': DollarSign,
   'bar-chart-3': BarChart3,
   'bar-chart-2': BarChart3,
+  'bar-chart': BarChart3,
   'pie-chart': PieChart,
   activity: Activity,
   bell: Bell,

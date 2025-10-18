@@ -241,7 +241,11 @@ export const useRealTimePrice = (exchangeId: string, symbol: string) => {
 };
 
 // Hook for technical analysis
-export const useTechnicalAnalysis = (exchangeId: string, symbol: string) => {
+export const useTechnicalAnalysis = (
+  exchangeId: string,
+  symbol: string,
+  botSettings?: any,
+) => {
   const symbolData = useSelector((state: any) =>
     selectSymbolData(state, exchangeId, symbol),
   );
@@ -257,11 +261,23 @@ export const useTechnicalAnalysis = (exchangeId: string, symbol: string) => {
     };
   }
 
+  // Use bot settings EMA periods if available, otherwise use default
+  const emaPeriods = botSettings?.emaSettings || [21, 50, 89, 200];
+
+  // Map EMA values based on bot settings
+  const emaValues = {
+    ema21: emaPeriods.includes(21) ? technicalIndicators.ema21 : 0,
+    ema50: emaPeriods.includes(50) ? technicalIndicators.ema50 : 0,
+    ema89: emaPeriods.includes(89) ? technicalIndicators.ema89 : 0,
+    ema200: emaPeriods.includes(200) ? technicalIndicators.ema200 : 0,
+    ema34: emaPeriods.includes(34) ? technicalIndicators.ema21 : 0, // Map to available EMA
+  };
+
   const trend = getTrendFromEMAs(
-    technicalIndicators.ema21,
-    technicalIndicators.ema50,
-    technicalIndicators.ema89,
-    technicalIndicators.ema200,
+    emaValues.ema21,
+    emaValues.ema50,
+    emaValues.ema89,
+    emaValues.ema200,
   );
 
   const rsiCondition = getRSICondition(technicalIndicators.rsi);
@@ -273,10 +289,11 @@ export const useTechnicalAnalysis = (exchangeId: string, symbol: string) => {
     trend,
     rsiCondition,
     adxStrength,
-    ema21: technicalIndicators.ema21,
-    ema50: technicalIndicators.ema50,
-    ema89: technicalIndicators.ema89,
-    ema200: technicalIndicators.ema200,
+    ema21: emaValues.ema21,
+    ema50: emaValues.ema50,
+    ema89: emaValues.ema89,
+    ema200: emaValues.ema200,
+    ema34: emaValues.ema34,
     rsi: technicalIndicators.rsi,
     adx: technicalIndicators.adx,
     supplyLevels: technicalIndicators.supplyLevels,

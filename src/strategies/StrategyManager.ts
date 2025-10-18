@@ -308,7 +308,7 @@ export const defaultStrategyConfig: StrategyManagerConfig = {
     Trend: {
       strategyType: 'Trend',
       mainTimeframe: '1h',
-      emaSettings: [34, 89, 200],
+      emaSettings: [21, 50, 89, 200],
       rsiPeriod: 14,
       rsiOverbought: 70,
       rsiOversold: 30,

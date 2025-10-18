@@ -268,30 +268,6 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
             </View>
           </View>
         </View>
-
-        {/* Danger Zone */}
-        <View style={styles.dangerZone}>
-          <Text
-            font="bold"
-            size={16}
-            color={COLORS.warning}
-            marginBottom={12 * scaleH}>
-            Vùng nguy hiểm
-          </Text>
-
-          <TouchableOpacity
-            style={styles.dangerButton}
-            onPress={handleDeleteBot}>
-            <Icon name="trash-2" size={20} color={COLORS.warning} />
-            <Text
-              font="medium"
-              size={14}
-              color={COLORS.warning}
-              marginLeft={8 * scaleW}>
-              Xóa Bot
-            </Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     );
   };
@@ -306,6 +282,7 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
 
   const renderSettings = () => {
     console.log('Rendering Settings tab');
+    console.log('Bot settings:', bot?.settings);
     if (!bot) return null;
 
     return (
@@ -323,7 +300,16 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
               Chiến lược
             </Text>
             <Text size={12} color={COLORS.textDescription}>
-              {bot.strategy}
+              {bot.settings?.strategyType || bot.strategy || 'Manual'}
+            </Text>
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Timeframe chính
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings?.mainTimeframe || '1h'}
             </Text>
           </View>
 
@@ -415,12 +401,45 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
 
           <View style={styles.settingItem}>
             <Text size={14} color="white">
-              Main Timeframe
+              Order Type
             </Text>
             <Text size={12} color={COLORS.textDescription}>
-              {bot.settings?.mainTimeframe || '1h'}
+              {bot.settings?.orderType || 'Market'}
             </Text>
           </View>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Volume Mode
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings?.volumeMode || 'Fixed'}
+            </Text>
+          </View>
+
+          {bot.settings?.volumeMode === 'fixed' &&
+            bot.settings?.fixedVolume && (
+              <View style={styles.settingItem}>
+                <Text size={14} color="white">
+                  Fixed Volume
+                </Text>
+                <Text size={12} color={COLORS.textDescription}>
+                  ${bot.settings.fixedVolume.toLocaleString()}
+                </Text>
+              </View>
+            )}
+
+          {bot.settings?.volumeMode === 'percentage' &&
+            bot.settings?.percentAllocation && (
+              <View style={styles.settingItem}>
+                <Text size={14} color="white">
+                  Percent Allocation
+                </Text>
+                <Text size={12} color={COLORS.textDescription}>
+                  {bot.settings.percentAllocation}%
+                </Text>
+              </View>
+            )}
 
           <View style={styles.settingItem}>
             <Text size={14} color="white">
@@ -435,6 +454,17 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
             </Text>
           </View>
 
+          {bot.settings?.trailingStop && bot.settings?.trailingStepPercent && (
+            <View style={styles.settingItem}>
+              <Text size={14} color="white">
+                Trailing Step
+              </Text>
+              <Text size={12} color={COLORS.textDescription}>
+                {bot.settings.trailingStepPercent}%
+              </Text>
+            </View>
+          )}
+
           <View style={styles.settingItem}>
             <Text size={14} color="white">
               Break Even
@@ -447,6 +477,17 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
               {bot.settings?.breakEven ? 'Bật' : 'Tắt'}
             </Text>
           </View>
+
+          {bot.settings?.breakEven && bot.settings?.breakEvenTriggerRR && (
+            <View style={styles.settingItem}>
+              <Text size={14} color="white">
+                Break Even Trigger
+              </Text>
+              <Text size={12} color={COLORS.textDescription}>
+                {bot.settings.breakEvenTriggerRR}R
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Take Profit Levels */}
@@ -479,6 +520,150 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
           </View>
         )}
 
+        {/* DCA Settings */}
+        <View style={styles.settingsContainer}>
+          <Text font="bold" size={16} color="white" marginBottom={12 * scaleH}>
+            Cài đặt DCA
+          </Text>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Trạng thái DCA
+            </Text>
+            <Text
+              size={12}
+              color={
+                bot.settings?.dcaEnabled ? COLORS.textGreen : COLORS.warning
+              }>
+              {bot.settings?.dcaEnabled ? 'Bật' : 'Tắt'}
+            </Text>
+          </View>
+
+          {bot.settings?.dcaEnabled && bot.settings?.dcaMode && (
+            <View style={styles.settingItem}>
+              <Text size={14} color="white">
+                Chế độ DCA
+              </Text>
+              <Text size={12} color={COLORS.textDescription}>
+                {bot.settings.dcaMode === 'price'
+                  ? 'Giá cố định'
+                  : '% theo TP gần nhất'}
+              </Text>
+            </View>
+          )}
+
+          {bot.settings?.dcaEnabled &&
+            bot.settings?.dcaMode === 'price' &&
+            bot.settings?.dcaPrice && (
+              <View style={styles.settingItem}>
+                <Text size={14} color="white">
+                  Giá DCA
+                </Text>
+                <Text size={12} color={COLORS.textDescription}>
+                  ${bot.settings.dcaPrice.toLocaleString()}
+                </Text>
+              </View>
+            )}
+
+          {bot.settings?.dcaEnabled &&
+            bot.settings?.dcaMode === 'percentage' &&
+            bot.settings?.dcaPercentage && (
+              <View style={styles.settingItem}>
+                <Text size={14} color="white">
+                  Phần trăm DCA
+                </Text>
+                <Text size={12} color={COLORS.textDescription}>
+                  {bot.settings.dcaPercentage}%
+                </Text>
+              </View>
+            )}
+
+          {bot.settings?.dcaEnabled && bot.settings?.dcaLevels && (
+            <View style={styles.settingItem}>
+              <Text size={14} color="white">
+                Số cấp độ DCA
+              </Text>
+              <Text size={12} color={COLORS.textDescription}>
+                {bot.settings.dcaLevels} levels
+              </Text>
+            </View>
+          )}
+
+          {bot.settings?.dcaEnabled && bot.settings?.dcaStepPercent && (
+            <View style={styles.settingItem}>
+              <Text size={14} color="white">
+                Bước DCA
+              </Text>
+              <Text size={12} color={COLORS.textDescription}>
+                {bot.settings.dcaStepPercent}%
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Stop Loss Settings */}
+        <View style={styles.settingsContainer}>
+          <Text font="bold" size={16} color="white" marginBottom={12 * scaleH}>
+            Cài đặt Stop Loss
+          </Text>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Chế độ Stop Loss
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings?.stopLossMode === 'price'
+                ? 'Giá cố định'
+                : bot.settings?.stopLossMode === 'supply_demand'
+                ? 'Supply/Demand'
+                : 'Theo Risk %'}
+            </Text>
+          </View>
+
+          {bot.settings?.stopLossMode === 'price' &&
+            bot.settings?.stopLossPrice && (
+              <View style={styles.settingItem}>
+                <Text size={14} color="white">
+                  Giá Stop Loss
+                </Text>
+                <Text size={12} color={COLORS.textDescription}>
+                  ${bot.settings.stopLossPrice.toLocaleString()}
+                </Text>
+              </View>
+            )}
+
+          {bot.settings?.stopLossMode === 'supply_demand' && (
+            <>
+              <View style={styles.settingItem}>
+                <Text size={14} color="white">
+                  Supply/Demand SL
+                </Text>
+                <Text
+                  size={12}
+                  color={
+                    bot.settings?.stopLossSupplyDemandEnabled
+                      ? COLORS.textGreen
+                      : COLORS.warning
+                  }>
+                  {bot.settings?.stopLossSupplyDemandEnabled ? 'Bật' : 'Tắt'}
+                </Text>
+              </View>
+
+              {bot.settings?.stopLossSupplyDemandEnabled &&
+                bot.settings?.stopLossCandles && (
+                  <View style={styles.settingItem}>
+                    <Text size={14} color="white">
+                      Số nến phân tích
+                    </Text>
+                    <Text size={12} color={COLORS.textDescription}>
+                      {bot.settings.stopLossCandles} nến
+                    </Text>
+                  </View>
+                )}
+            </>
+          )}
+        </View>
+
         {/* Technical Indicators */}
         <View style={styles.settingsContainer}>
           <Text font="bold" size={16} color="white" marginBottom={12 * scaleH}>
@@ -490,7 +675,7 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
               EMA Periods
             </Text>
             <Text size={12} color={COLORS.textDescription}>
-              {bot.settings?.emaPeriods?.join(', ') || '21, 50, 89, 200'}
+              {bot.settings?.emaSettings?.join(', ') || '21, 50, 89, 200'}
             </Text>
           </View>
 
@@ -514,10 +699,10 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
 
           <View style={styles.settingItem}>
             <Text size={14} color="white">
-              Supply/Demand Lookback
+              Supply/Demand Candles
             </Text>
             <Text size={12} color={COLORS.textDescription}>
-              {bot.settings?.supplyDemandLookback || 20} candles
+              {bot.settings?.stopLossCandles || 20} candles
             </Text>
           </View>
         </View>
@@ -532,12 +717,8 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
             <Text size={14} color="white">
               Auto Trading
             </Text>
-            <Text
-              size={12}
-              color={
-                bot.settings?.autoTrading ? COLORS.textGreen : COLORS.warning
-              }>
-              {bot.settings?.autoTrading ? 'Bật' : 'Tắt'}
+            <Text size={12} color={COLORS.warning}>
+              Tắt
             </Text>
           </View>
 
@@ -545,12 +726,8 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
             <Text size={14} color="white">
               Notifications
             </Text>
-            <Text
-              size={12}
-              color={
-                bot.settings?.notifications ? COLORS.textGreen : COLORS.warning
-              }>
-              {bot.settings?.notifications ? 'Bật' : 'Tắt'}
+            <Text size={12} color={COLORS.textGreen}>
+              Bật
             </Text>
           </View>
 
@@ -572,7 +749,7 @@ const BotDetailModal: React.FC<BotDetailModalProps> = ({
               Last Updated
             </Text>
             <Text size={12} color={COLORS.textDescription}>
-              {bot.updatedAt || 'Không có thông tin'}
+              {bot.createdAt || 'Không có thông tin'}
             </Text>
           </View>
         </View>

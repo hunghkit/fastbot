@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Animated,
+  Switch,
 } from 'react-native';
 import {useSelector} from 'react-redux';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
@@ -100,7 +101,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       // Strategy Settings
       strategyType: botSettingsData.strategyType || 'Trend',
       mainTimeframe: botSettingsData.mainTimeframe || '1h',
-      emaSettings: botSettingsData.emaSettings || [34, 89, 200],
+      emaSettings: botSettingsData.emaSettings || [21, 50, 89, 200],
       rsiPeriod: botSettingsData.rsiPeriod || 14,
       rsiOverbought: botSettingsData.rsiOverbought || 70,
       rsiOversold: botSettingsData.rsiOversold || 30,
@@ -117,10 +118,21 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       supplyStrength: botSettingsData.supplyStrength || 50,
       demandStrength: botSettingsData.demandStrength || 50,
 
+      // Stop Loss Settings
+      stopLossMode: botSettingsData.stopLossMode || 'risk',
+      stopLossPrice: botSettingsData.stopLossPrice || 0,
+      stopLossCandles: botSettingsData.stopLossCandles || 20,
+      stopLossSupplyDemandEnabled:
+        botSettingsData.stopLossSupplyDemandEnabled || false,
+
       // DCA Strategy Settings
       dcaLevels: botSettingsData.dcaLevels || 5,
       dcaStepPercent: botSettingsData.dcaStepPercent || 2.0,
       dcaMaxLevels: botSettingsData.dcaMaxLevels || 10,
+      dcaEnabled: botSettingsData.dcaEnabled || false,
+      dcaMode: botSettingsData.dcaMode || 'percentage',
+      dcaPrice: botSettingsData.dcaPrice || 0,
+      dcaPercentage: botSettingsData.dcaPercentage || 5,
 
       // Grid Strategy Settings
       gridSpacing: botSettingsData.gridSpacing || 1.0,
@@ -200,7 +212,12 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
     try {
       if (isNewBot) {
         // Create new bot from master settings or BotSettings
-        await createBotFromMaster(botName.trim(), botExchange, botSymbol);
+        await createBotFromMaster(
+          botName.trim(),
+          botExchange,
+          botSymbol,
+          localSettings,
+        );
         Alert.alert('Thành công', 'Bot đã được tạo thành công');
       } else if (bot) {
         // Update existing bot
@@ -623,7 +640,12 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
           </Text>
           <ChipInput
             chips={
-              localSettings.emaSettings?.map(String) || ['34', '89', '200']
+              localSettings.emaSettings?.map(String) || [
+                '21',
+                '50',
+                '89',
+                '200',
+              ]
             }
             onChipsChange={(chips: string[]) =>
               updateLocalSetting('emaSettings', chips.map(Number))
@@ -851,6 +873,324 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
           </>
         )}
 
+        {/* DCA Settings for Trend Strategy */}
+        {localSettings.strategyType === 'Trend' && (
+          <>
+            {/* DCA Enable Toggle */}
+            <View style={styles.section}>
+              <View style={styles.settingRow}>
+                <View style={styles.settingInfo}>
+                  <Text font="bold" size={16} color="white">
+                    Bật DCA
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    Kích hoạt tính năng DCA cho chiến lược Trend
+                  </Text>
+                </View>
+                <Switch
+                  value={localSettings.dcaEnabled || false}
+                  onValueChange={value =>
+                    updateLocalSetting('dcaEnabled', value)
+                  }
+                  trackColor={{
+                    false: COLORS.textDescription,
+                    true: COLORS.primaryColor,
+                  }}
+                  thumbColor={
+                    localSettings.dcaEnabled
+                      ? COLORS.white
+                      : COLORS.textDescription
+                  }
+                />
+              </View>
+            </View>
+
+            {/* DCA Mode Selection */}
+            {localSettings.dcaEnabled && (
+              <>
+                <View style={styles.section}>
+                  <Text
+                    font="bold"
+                    size={16}
+                    color="white"
+                    marginBottom={8 * scaleH}>
+                    Chế độ DCA
+                  </Text>
+                  <Text
+                    size={12}
+                    color={COLORS.textDescription}
+                    marginBottom={12 * scaleH}>
+                    Chọn cách tính giá DCA
+                  </Text>
+
+                  <View style={styles.optionContainer}>
+                    <TouchableOpacity
+                      style={[
+                        styles.optionButton,
+                        localSettings.dcaMode === 'price' &&
+                          styles.optionButtonActive,
+                      ]}
+                      onPress={() => updateLocalSetting('dcaMode', 'price')}>
+                      <Text
+                        size={14}
+                        color={
+                          localSettings.dcaMode === 'price'
+                            ? COLORS.white
+                            : COLORS.textDescription
+                        }>
+                        Giá cố định
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.optionButton,
+                        localSettings.dcaMode === 'percentage' &&
+                          styles.optionButtonActive,
+                      ]}
+                      onPress={() =>
+                        updateLocalSetting('dcaMode', 'percentage')
+                      }>
+                      <Text
+                        size={14}
+                        color={
+                          localSettings.dcaMode === 'percentage'
+                            ? COLORS.white
+                            : COLORS.textDescription
+                        }>
+                        % theo TP gần nhất
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* DCA Price Input */}
+                {localSettings.dcaMode === 'price' && (
+                  <View style={styles.section}>
+                    <Text
+                      font="bold"
+                      size={16}
+                      color="white"
+                      marginBottom={8 * scaleH}>
+                      Giá DCA
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={12 * scaleH}>
+                      Giá cố định để thực hiện DCA
+                    </Text>
+                    <TextInput
+                      placeholder="Nhập giá DCA..."
+                      value={localSettings.dcaPrice?.toString() || ''}
+                      onChangeText={value =>
+                        updateLocalSetting('dcaPrice', parseFloat(value) || 0)
+                      }
+                      keyboardType="numeric"
+                      style={styles.textInput}
+                      placeholderTextColor={COLORS.textDescription}
+                    />
+                  </View>
+                )}
+
+                {/* DCA Percentage Input */}
+                {localSettings.dcaMode === 'percentage' && (
+                  <View style={styles.section}>
+                    <Text
+                      font="bold"
+                      size={16}
+                      color="white"
+                      marginBottom={8 * scaleH}>
+                      Phần trăm DCA
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={12 * scaleH}>
+                      Phần trăm từ TP gần nhất để thực hiện DCA
+                    </Text>
+                    <SliderControl
+                      value={localSettings.dcaPercentage || 5}
+                      onValueChange={value =>
+                        updateLocalSetting('dcaPercentage', value)
+                      }
+                      minimumValue={1}
+                      maximumValue={20}
+                      step={0.5}
+                      suffix="%"
+                    />
+                  </View>
+                )}
+              </>
+            )}
+
+            {/* Stop Loss Customization */}
+            <View style={styles.section}>
+              <Text
+                font="bold"
+                size={16}
+                color="white"
+                marginBottom={8 * scaleH}>
+                Tùy chỉnh Stop Loss
+              </Text>
+              <Text
+                size={12}
+                color={COLORS.textDescription}
+                marginBottom={12 * scaleH}>
+                Chọn cách tính Stop Loss
+              </Text>
+
+              <View style={styles.optionContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    localSettings.stopLossMode === 'risk' &&
+                      styles.optionButtonActive,
+                  ]}
+                  onPress={() => updateLocalSetting('stopLossMode', 'risk')}>
+                  <Text
+                    size={14}
+                    color={
+                      localSettings.stopLossMode === 'risk'
+                        ? COLORS.white
+                        : COLORS.textDescription
+                    }>
+                    Theo Risk %
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    localSettings.stopLossMode === 'price' &&
+                      styles.optionButtonActive,
+                  ]}
+                  onPress={() => updateLocalSetting('stopLossMode', 'price')}>
+                  <Text
+                    size={14}
+                    color={
+                      localSettings.stopLossMode === 'price'
+                        ? COLORS.white
+                        : COLORS.textDescription
+                    }>
+                    Giá cố định
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.optionButton,
+                    localSettings.stopLossMode === 'supply_demand' &&
+                      styles.optionButtonActive,
+                  ]}
+                  onPress={() =>
+                    updateLocalSetting('stopLossMode', 'supply_demand')
+                  }>
+                  <Text
+                    size={14}
+                    color={
+                      localSettings.stopLossMode === 'supply_demand'
+                        ? COLORS.white
+                        : COLORS.textDescription
+                    }>
+                    Supply/Demand
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Stop Loss Price Input */}
+            {localSettings.stopLossMode === 'price' && (
+              <View style={styles.section}>
+                <Text
+                  font="bold"
+                  size={16}
+                  color="white"
+                  marginBottom={8 * scaleH}>
+                  Giá Stop Loss
+                </Text>
+                <Text
+                  size={12}
+                  color={COLORS.textDescription}
+                  marginBottom={12 * scaleH}>
+                  Giá cố định cho Stop Loss
+                </Text>
+                <TextInput
+                  placeholder="Nhập giá Stop Loss..."
+                  value={localSettings.stopLossPrice?.toString() || ''}
+                  onChangeText={value =>
+                    updateLocalSetting('stopLossPrice', parseFloat(value) || 0)
+                  }
+                  keyboardType="numeric"
+                  style={styles.textInput}
+                  placeholderTextColor={COLORS.textDescription}
+                />
+              </View>
+            )}
+
+            {/* Stop Loss Supply/Demand Settings */}
+            {localSettings.stopLossMode === 'supply_demand' && (
+              <>
+                <View style={styles.section}>
+                  <View style={styles.settingRow}>
+                    <View style={styles.settingInfo}>
+                      <Text font="bold" size={16} color="white">
+                        Bật Supply/Demand SL
+                      </Text>
+                      <Text size={12} color={COLORS.textDescription}>
+                        Sử dụng Supply/Demand levels làm Stop Loss
+                      </Text>
+                    </View>
+                    <Switch
+                      value={localSettings.stopLossSupplyDemandEnabled || false}
+                      onValueChange={value =>
+                        updateLocalSetting('stopLossSupplyDemandEnabled', value)
+                      }
+                      trackColor={{
+                        false: COLORS.textDescription,
+                        true: COLORS.primaryColor,
+                      }}
+                      thumbColor={
+                        localSettings.stopLossSupplyDemandEnabled
+                          ? COLORS.white
+                          : COLORS.textDescription
+                      }
+                    />
+                  </View>
+                </View>
+
+                {localSettings.stopLossSupplyDemandEnabled && (
+                  <View style={styles.section}>
+                    <Text
+                      font="bold"
+                      size={16}
+                      color="white"
+                      marginBottom={8 * scaleH}>
+                      Số nến phân tích
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={12 * scaleH}>
+                      Số nến để tính Supply/Demand levels
+                    </Text>
+                    <SliderControl
+                      value={localSettings.stopLossCandles || 20}
+                      onValueChange={value =>
+                        updateLocalSetting('stopLossCandles', value)
+                      }
+                      minimumValue={10}
+                      maximumValue={100}
+                      step={5}
+                      suffix=" nến"
+                    />
+                  </View>
+                )}
+              </>
+            )}
+          </>
+        )}
+
         {/* DCA Strategy Settings */}
         {localSettings.strategyType === 'DCA' && (
           <>
@@ -929,6 +1269,154 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                 suffix=" Levels"
               />
             </View>
+
+            {/* DCA Enable Toggle */}
+            <View style={styles.section}>
+              <View style={styles.settingRow}>
+                <View style={styles.settingInfo}>
+                  <Text font="bold" size={16} color="white">
+                    Bật DCA
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    Kích hoạt tính năng DCA cho bot
+                  </Text>
+                </View>
+                <Switch
+                  value={localSettings.dcaEnabled || false}
+                  onValueChange={value =>
+                    updateLocalSetting('dcaEnabled', value)
+                  }
+                  trackColor={{
+                    false: COLORS.textDescription,
+                    true: COLORS.primaryColor,
+                  }}
+                  thumbColor={
+                    localSettings.dcaEnabled
+                      ? COLORS.white
+                      : COLORS.textDescription
+                  }
+                />
+              </View>
+            </View>
+
+            {/* DCA Mode Selection */}
+            {localSettings.dcaEnabled && (
+              <>
+                <View style={styles.section}>
+                  <Text
+                    font="bold"
+                    size={16}
+                    color="white"
+                    marginBottom={8 * scaleH}>
+                    Chế độ DCA
+                  </Text>
+                  <Text
+                    size={12}
+                    color={COLORS.textDescription}
+                    marginBottom={12 * scaleH}>
+                    Chọn cách tính giá DCA
+                  </Text>
+
+                  <View style={styles.optionContainer}>
+                    <TouchableOpacity
+                      style={[
+                        styles.optionButton,
+                        localSettings.dcaMode === 'price' &&
+                          styles.optionButtonActive,
+                      ]}
+                      onPress={() => updateLocalSetting('dcaMode', 'price')}>
+                      <Text
+                        size={14}
+                        color={
+                          localSettings.dcaMode === 'price'
+                            ? COLORS.white
+                            : COLORS.textDescription
+                        }>
+                        Giá cố định
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[
+                        styles.optionButton,
+                        localSettings.dcaMode === 'percentage' &&
+                          styles.optionButtonActive,
+                      ]}
+                      onPress={() =>
+                        updateLocalSetting('dcaMode', 'percentage')
+                      }>
+                      <Text
+                        size={14}
+                        color={
+                          localSettings.dcaMode === 'percentage'
+                            ? COLORS.white
+                            : COLORS.textDescription
+                        }>
+                        % theo TP gần nhất
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* DCA Price Input */}
+                {localSettings.dcaMode === 'price' && (
+                  <View style={styles.section}>
+                    <Text
+                      font="bold"
+                      size={16}
+                      color="white"
+                      marginBottom={8 * scaleH}>
+                      Giá DCA
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={12 * scaleH}>
+                      Giá cố định để thực hiện DCA
+                    </Text>
+                    <TextInput
+                      placeholder="Nhập giá DCA..."
+                      value={localSettings.dcaPrice?.toString() || ''}
+                      onChangeText={value =>
+                        updateLocalSetting('dcaPrice', parseFloat(value) || 0)
+                      }
+                      keyboardType="numeric"
+                      style={styles.textInput}
+                      placeholderTextColor={COLORS.textDescription}
+                    />
+                  </View>
+                )}
+
+                {/* DCA Percentage Input */}
+                {localSettings.dcaMode === 'percentage' && (
+                  <View style={styles.section}>
+                    <Text
+                      font="bold"
+                      size={16}
+                      color="white"
+                      marginBottom={8 * scaleH}>
+                      Phần trăm DCA
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={12 * scaleH}>
+                      Phần trăm từ TP gần nhất để thực hiện DCA
+                    </Text>
+                    <SliderControl
+                      value={localSettings.dcaPercentage || 5}
+                      onValueChange={value =>
+                        updateLocalSetting('dcaPercentage', value)
+                      }
+                      minimumValue={1}
+                      maximumValue={20}
+                      step={0.5}
+                      suffix="%"
+                    />
+                  </View>
+                )}
+              </>
+            )}
           </>
         )}
 
@@ -982,6 +1470,58 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                 maximumValue={50}
                 step={1}
                 suffix=" Levels"
+              />
+            </View>
+
+            <View style={styles.section}>
+              <Text
+                font="bold"
+                size={16}
+                color="white"
+                marginBottom={8 * scaleH}>
+                Grid Range
+              </Text>
+              <Text
+                size={12}
+                color={COLORS.textDescription}
+                marginBottom={12 * scaleH}>
+                Khoảng giá grid xung quanh current price
+              </Text>
+              <SliderControl
+                value={localSettings.gridRangePercent || 3.0}
+                onValueChange={value =>
+                  updateLocalSetting('gridRangePercent', value)
+                }
+                minimumValue={1.0}
+                maximumValue={10.0}
+                step={0.5}
+                suffix="%"
+              />
+            </View>
+
+            <View style={styles.section}>
+              <Text
+                font="bold"
+                size={16}
+                color="white"
+                marginBottom={8 * scaleH}>
+                SL Distance
+              </Text>
+              <Text
+                size={12}
+                color={COLORS.textDescription}
+                marginBottom={12 * scaleH}>
+                Khoảng cách SL từ grid range
+              </Text>
+              <SliderControl
+                value={localSettings.gridSLDistancePercent || 2.0}
+                onValueChange={value =>
+                  updateLocalSetting('gridSLDistancePercent', value)
+                }
+                minimumValue={0.5}
+                maximumValue={5.0}
+                step={0.1}
+                suffix="%"
               />
             </View>
 
@@ -1561,6 +2101,32 @@ const styles = StyleSheet.create({
     padding: 12 * scaleH,
     borderWidth: 1,
     borderColor: COLORS.inputPlaceHolder,
+  },
+  settingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  settingInfo: {
+    flex: 1,
+  },
+  optionContainer: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.darkColor,
+    borderRadius: 8 * scaleH,
+    padding: 4 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.darkerColor,
+  },
+  optionButton: {
+    flex: 1,
+    paddingVertical: 8 * scaleH,
+    paddingHorizontal: 12 * scaleH,
+    borderRadius: 6 * scaleH,
+    alignItems: 'center',
+  },
+  optionButtonActive: {
+    backgroundColor: COLORS.primaryColor,
   },
 });
 
