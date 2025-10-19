@@ -11,6 +11,7 @@ import {
   fetchOrders,
   fetchCurrencyDetail,
   submitOrder,
+  submitLeverage,
   setSelectedExchange,
   clearError,
   clearMarkets,
@@ -404,12 +405,13 @@ export const useCCXTCurrencyDetail = () => {
   const selectedExchange = useSelector(selectSelectedExchange);
 
   const loadCurrencyDetail = useCallback(
-    (symbol?: string) => {
+    (symbol?: string, _ticker?: any) => {
       dispatch(
         fetchCurrencyDetail({
           options: defaultOptions,
           exchangeKey: activeExchange?.exchangeKey,
           symbol,
+          ticker: _ticker,
         }) as any,
       );
     },
@@ -464,6 +466,20 @@ export const useCCXTOrderSubmission = () => {
     (state: RootState) => state.ccxt.lastOrderSubmission,
   );
 
+  const submitLeverageAction = useCallback(
+    (symbol: string, leverage: number) => {
+      dispatch(
+        submitLeverage({
+          exchangeKey: activeExchange?.exchangeKey,
+          ...activeExchange,
+          symbol,
+          leverage,
+        }) as any,
+      );
+    },
+    [dispatch, activeExchange],
+  );
+
   const submitOrderAction = useCallback(
     (orderParams: {
       symbol: string;
@@ -495,6 +511,7 @@ export const useCCXTOrderSubmission = () => {
     orderSubmissionLoading,
     orderSubmissionError,
     lastOrderSubmission,
+    submitLeverage: submitLeverageAction,
     submitOrder: submitOrderAction,
     clearOrderSubmission: clearOrderSubmissionData,
   };

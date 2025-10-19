@@ -34,10 +34,9 @@ import LayoutContainer from '../../components/Layout/LayoutContainer';
 import PositionsList from '../Dashboard/components/PositionsList';
 import OrdersList from '../Dashboard/components/OrdersList';
 import {Icon} from '../../components/Icon';
-import {SliderControl} from '../../components/SettingsComponents';
 import SymbolSettings from '../../components/SymbolSettings/SymbolSettings';
 import {useSymbolSettings} from '../../store/symbolSettings/hooks';
-import {ChartContainer} from '../../components/Chart';
+import TickerListModal from '../../components/TickerList/TickerListModal';
 
 type CurrencyDetailScreenProps = {
   navigation: any;
@@ -48,13 +47,22 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   navigation,
   route,
 }) => {
+  const [showTickerListModal, setShowTickerListModal] =
+    useState<boolean>(false);
   const [editMode, setEditMode] = useState<boolean>(false);
   const [showSymbolSettings, setShowSymbolSettings] = useState<boolean>(false);
+  const [hasUserInputAmount, setHasUserInputAmount] = useState<boolean>(false);
   const {symbol = 'BTCUSDT', ticker} = route.params || {};
+
+  console.log('ticker:', ticker);
 
   // Bot Settings selectors
   const riskManagement = useSelector(selectRiskManagement);
   const orderSettings = useSelector(selectOrderSettings);
+
+  useEffect(() => {
+    setEditMode(false);
+  }, []);
 
   // Symbol settings
   const {
@@ -68,6 +76,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     if (!symbolSettings) {
       // Return BotSettings if no symbol settings loaded yet
       return {
+        orderSize: orderSettings.orderSize,
         leverage: orderSettings.leverage,
         orderType: orderSettings.orderType,
         maxPositionSize: orderSettings.orderSize,
@@ -95,6 +104,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
       takeProfitPercentage:
         symbolSettings.takeProfitPercentage ||
         riskManagement.takeProfitPercentage,
+      orderSize: symbolSettings.orderSize || orderSettings.orderSize,
     };
   }, [symbolSettings, riskManagement, orderSettings]);
 
@@ -109,9 +119,9 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     orderSubmissionLoading,
     orderSubmissionError,
     submitOrder,
+    submitLeverage,
     clearOrderSubmission,
   } = useCCXTOrderSubmission();
-
   // Balance hook
   const {
     balance,
@@ -121,7 +131,6 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     clearBalance: clearBalanceData,
   } = useCCXTBalance();
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [showDropdown, setShowDropdown] = useState<boolean>(false);
   const [currentTab, setCurrentTab] = useState<'positions' | 'orders'>(
     'positions',
   );
@@ -139,10 +148,13 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     marginMode: string;
     leverage: number;
   }>({
-    price: ticker?.price?.toString(),
-    amount: '',
+    price: currencyDetail?.price || ticker?.last?.toString(),
+    amount: mergedSettings.orderSize.toString(),
     takeProfitCount: mergedSettings.takeProfitCount, // Default value
-    stopLossPrice: '',
+    stopLossPrice: (
+      parseFloat(currencyDetail?.price || ticker?.last?.toString() || '0') *
+      (1 - mergedSettings.riskPerTrade / 100)
+    ).toString(),
     riskPerTrade: mergedSettings.riskPerTrade,
     marginMode: 'isolated', // Default value
     leverage: mergedSettings.leverage,
@@ -190,9 +202,12 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   }, [mergedSettings.leverage, mergedSettings.orderType]);
 
   useEffect(() => {
-    loadCurrencyDetail(symbol);
+    loadCurrencyDetail(symbol, ticker);
     loadPositions();
     loadOrders();
+    clearOrderSubmission();
+    // Reset user input flag when symbol changes
+    setHasUserInputAmount(false);
   }, [symbol]);
 
   const onRefresh = React.useCallback(() => {
@@ -225,7 +240,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
 
       levels.push({
         id: i.toString(),
-        percent: Math.round(ratio),
+        percent: ratio,
         ratio: ratio,
         level: i,
         tpLong: currencyDetail.price * (1 + ratio / 100),
@@ -310,6 +325,11 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   // Order form handlers
   const updateOrderForm = (field: string, value: string | number) => {
     setOrderForm(prev => ({...prev, [field]: value}));
+
+    // Track if user manually input amount
+    if (field === 'amount') {
+      setHasUserInputAmount(true);
+    }
   };
 
   const handleSubmitOrder = async (side: 'buy' | 'sell' | 'long' | 'short') => {
@@ -330,6 +350,8 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
 
       const tpLevels = calculateTPLevels();
       const slPrice = calculateSLPrice();
+      submitLeverage(symbol, orderForm.leverage);
+
       for (const tpLevel of tpLevels) {
         const orderParams = {
           symbol,
@@ -353,7 +375,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
         price:
           (parseFloat(orderForm.price) || currencyDetail?.price)?.toString() ||
           '',
-        amount: mergedSettings.maxPositionSize.toString(),
+        amount: mergedSettings.orderSize.toString(),
         marginMode: 'cross',
         riskPerTrade: orderForm.riskPerTrade,
         stopLossPrice: slPrice.slLong.toString(),
@@ -369,40 +391,27 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
   // Set current market price when switching to limit order
   // Apply risk management settings to order form
   useEffect(() => {
-    if (currencyDetail && orderForm.amount && !editMode) {
-      const amount = parseFloat(orderForm.amount);
-      if (amount > 0) {
-        // Calculate stop loss based on risk per trade
-        const stopLossPrice = calculateSLPrice();
+    if (!editMode) {
+      // Calculate stop loss based on risk per trade
+      const stopLossPrice = calculateSLPrice();
 
-        setOrderForm(prev => ({
-          ...prev,
-          stopLossPrice: stopLossPrice.slLong.toString(),
-        }));
-      }
+      setOrderForm(prev => ({
+        ...prev,
+        stopLossPrice: stopLossPrice.slLong.toString(),
+      }));
     }
-  }, [
-    currencyDetail,
-    orderForm.amount,
-    mergedSettings.riskPerTrade,
-    mergedSettings.takeProfitPercentage,
-    orderType,
-    editMode,
-  ]);
+  }, [currencyDetail, editMode]);
 
-  // Apply volume settings from BotSettings
+  // Apply volume settings from BotSettings only on initial load or when symbol changes
   useEffect(() => {
-    if (currencyDetail) {
-      const calculatedAmount = mergedSettings.maxPositionSize.toString();
-
-      if (calculatedAmount && calculatedAmount !== orderForm.amount) {
-        setOrderForm(prev => ({
-          ...prev,
-          amount: calculatedAmount,
-        }));
-      }
+    if (currencyDetail && !hasUserInputAmount) {
+      const calculatedAmount = mergedSettings.orderSize.toString();
+      setOrderForm(prev => ({
+        ...prev,
+        amount: calculatedAmount,
+      }));
     }
-  }, [currencyDetail, mergedSettings.maxPositionSize]);
+  }, [currencyDetail, mergedSettings.orderSize, hasUserInputAmount]);
 
   useEffect(() => {
     if (orderType === 'limit' && currencyDetail && !orderForm.price) {
@@ -422,6 +431,8 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
     }
   }, [orderSubmissionError]);
 
+  console.log('orderForm:', orderForm);
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -430,7 +441,7 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
         {/* Header */}
         <View
           style={{
-            paddingHorizontal: 16 * scaleH,
+            paddingRight: 16 * scaleH,
             paddingVertical: 12 * scaleH,
             borderBottomWidth: 1,
             borderBottomColor: COLORS.inputPlaceHolder,
@@ -449,16 +460,21 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
                 alignItems: 'center',
                 gap: 8 * scaleH,
               }}>
-              <TouchableOpacity onPress={handleBackPress}>
-                <Icon name="arrow-left" size={18} color={COLORS.text} />
-              </TouchableOpacity>
-
               <TouchableOpacity
-                onPress={() => setShowDropdown(!showDropdown)}
+                onPress={handleBackPress}
+                style={{
+                  padding: 12 * scaleH,
+                  borderRadius: 4 * scaleH,
+                }}>
+                <Icon name="arrow-left" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setShowTickerListModal(true)}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
-                  paddingHorizontal: 12 * scaleH,
+
+                  paddingHorizontal: 4 * scaleH,
                   paddingVertical: 8 * scaleH,
                   borderRadius: 6 * scaleH,
                 }}>
@@ -1219,6 +1235,23 @@ const CurrencyDetailScreen: React.FC<CurrencyDetailScreenProps> = ({
           symbol={symbol}
           visible={showSymbolSettings}
           onClose={() => setShowSymbolSettings(false)}
+          onSettingsSaved={() => {
+            // Reset user input flag when custom settings are saved
+            setHasUserInputAmount(false);
+            // Force update from merged settings
+            const calculatedAmount = mergedSettings.orderSize.toString();
+            setOrderForm(prev => ({
+              ...prev,
+              amount: calculatedAmount,
+            }));
+          }}
+        />
+        <TickerListModal
+          visible={showTickerListModal}
+          onClose={ticker => {
+            navigation.setParams({symbol: ticker.symbol});
+            setShowTickerListModal(false);
+          }}
         />
       </LayoutContainer>
     </KeyboardAvoidingView>

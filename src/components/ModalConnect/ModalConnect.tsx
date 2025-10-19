@@ -45,14 +45,14 @@ const ModalConnect = memo((props: ModalItems) => {
     },
     mode: 'onChange',
   });
-  const [selectFlatform, setSelectFlatform] = useState<string | null>(null);
+  const [selectFlatform, setSelectFlatform] = useState<string | null>('Bitget');
   const [keyboardShow, setKeyBoardShow] = useState<boolean>(false);
   const [isConnecting, setIsConnecting] = useState<boolean>(false);
   const dispatch = useDispatch();
   const {connectExchange} = useExchangeConnection();
   const translateXInput = useSharedValue(1000);
   const translateX = useSharedValue(0);
-  const snapPoints = React.useMemo(() => [890 * scaleH], []);
+  const snapPoints = React.useMemo(() => [700 * scaleH], []);
   const sheetRef = React.useRef<BottomSheet>(null);
 
   const animatedStyleInput = useAnimatedStyle(() => {
@@ -65,6 +65,7 @@ const ModalConnect = memo((props: ModalItems) => {
     if (props.showConnect == true) {
       sheetRef.current?.expand();
     }
+    handleSelect({name: 'Bitget'});
   }, [props.showConnect]);
 
   const onSubmit = async (data: any) => {

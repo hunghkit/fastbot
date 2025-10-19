@@ -31,7 +31,7 @@ export const formatChange = (change: number): string => {
 };
 
 export const formatNumber = (num: number, decimals: number = 2): string => {
-  return num.toFixed(decimals);
+  return num?.toFixed(decimals);
 };
 
 export const formatLargeNumber = (num: number): string => {

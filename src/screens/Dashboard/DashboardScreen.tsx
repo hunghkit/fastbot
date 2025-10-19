@@ -5,13 +5,9 @@ import ModalConnect from '../../components/ModalConnect/ModalConnect';
 import ButtonContainer from './components/ButtonContainer';
 import ExchangeContainer from './components/ExchangeContainer';
 import TopContainer from './components/TopContainer';
-import CurrencyDetail from './components/CurrencyDetail';
 import PositionsContainer from './components/PositionsContainer';
-import MultiExchangeRefreshIndicator from '../../components/MultiExchangeRefreshIndicator/MultiExchangeRefreshIndicator';
-import MultiExchangeRefreshButton from '../../components/MultiExchangeRefreshButton/MultiExchangeRefreshButton';
 import AutoRefresh from '../../components/AutoRefresh/AutoRefresh';
 import {scaleH} from '../../utils/dimensions';
-import StockContainer from './components/StockContainer';
 import {useSelector} from 'react-redux';
 import {
   selectActiveExchange,
@@ -75,7 +71,6 @@ const DashboardScreen = ({navigation}: any) => {
           <ExchangeContainer setShowConnect={bl => setShowConnect(bl)} />
           <ButtonContainer setShowConnect={bl => setShowConnect(bl)} />
           <PositionsContainer limit={1} />
-          <CurrencyDetail refresh={referesh} />
         </ScrollView>
       </LayoutContainer>
       <ModalConnect

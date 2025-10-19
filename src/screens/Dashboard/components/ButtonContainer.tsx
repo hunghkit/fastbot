@@ -2,11 +2,11 @@ import {View, TouchableOpacity, ImageBackground} from 'react-native';
 import React from 'react';
 import {scaleH, scaleW} from '../../../utils/dimensions';
 import Connection from '../../../components/svg/Connection';
-import History from '../../../components/svg/History';
 import Setting from '../../../components/svg/Setting';
 import {useNavigation} from '@react-navigation/native';
 import {COLORS} from '../../../constants/theme';
 import Text from '../../../components/Text/Text';
+import {Analytic} from '../../../components/svg/Analytic';
 
 type ButtonProps = {
   setShowConnect: (bl: boolean) => void;
@@ -20,13 +20,18 @@ const ButtonContainer: React.FC<ButtonProps> = ({setShowConnect}) => {
       name: 'Kết nối',
       callback: () => setShowConnect(true),
     },
-    {icon: <History />, name: 'Lịch sử', callback: () => {}},
+    {
+      icon: <Analytic />,
+      name: 'Phân tích',
+      callback: () => navigation.navigate('AnalyticScreen'),
+    },
     {
       icon: <Setting />,
       name: 'Cài đặt',
       callback: () => navigation.navigate('Setting'),
     },
   ];
+
   return (
     <View
       style={{
@@ -39,7 +44,6 @@ const ButtonContainer: React.FC<ButtonProps> = ({setShowConnect}) => {
       }}>
       {iconArr.map((item, index) => (
         <TouchableOpacity
-          disabled={item.name == 'Lịch sử'}
           onPress={item.callback}
           key={index}
           style={{
@@ -50,7 +54,7 @@ const ButtonContainer: React.FC<ButtonProps> = ({setShowConnect}) => {
           {item.icon}
           <Text
             size={16}
-            color={index == 1 ? COLORS.inputPlaceHolder : 'white'}
+            color={COLORS.text}
             marginTop={10 * scaleH}
             font="regular">
             {item.name}

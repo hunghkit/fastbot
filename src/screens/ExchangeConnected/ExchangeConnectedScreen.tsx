@@ -195,7 +195,7 @@ const ExchangeConnectedScreen: React.FC = () => {
               style={{
                 backgroundColor: COLORS.buttonColor,
                 paddingVertical: 8 * scaleH,
-                paddingHorizontal: 8 * scaleH,
+                paddingHorizontal: 16 * scaleH,
                 borderRadius: 8 * scaleH,
                 alignItems: 'center',
               }}>

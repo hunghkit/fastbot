@@ -23,6 +23,7 @@ import {
 } from '../SettingsComponents';
 import {useSymbolSettings} from '../../store/symbolSettings/hooks';
 import {useBotSettingsForSymbol} from '../../store/botSettings/hooks';
+import {SymbolSettings as SymbolSettingsType} from '../../store/symbolSettings';
 
 interface SymbolSettingsProps {
   symbol: string;
@@ -81,34 +82,50 @@ const SymbolSettings: React.FC<SymbolSettingsProps> = ({
 
   // Create merged settings (BotSettings + symbol-specific overrides)
   const mergedSettings = useMemo(() => {
+    // Create default settings structure
+    const defaultSettings = {
+      maxPositionSize: botSettings?.maxPositionSize || 100,
+      maxDailyLoss: botSettings?.maxDailyLoss || 10,
+      stopLossPercentage: botSettings?.stopLossPercentage || 2,
+      takeProfitCount: botSettings?.takeProfitCount || 1,
+      takeProfitPercentage: botSettings?.takeProfitPercentage || 2,
+      orderType: botSettings?.orderType || 'market',
+      orderSize: botSettings?.orderSize || 100,
+      leverage: botSettings?.leverage || 1,
+      strategy: botSettings?.strategy || 'manual',
+      enableAutoTrading: botSettings?.enableAutoTrading || false,
+      enableNotifications: botSettings?.enableNotifications || false,
+    };
+
     if (!symbolSettings) {
-      return botSettings;
+      return defaultSettings;
     }
 
+    // Merge symbol settings with defaults
     return {
       maxPositionSize:
-        symbolSettings.maxPositionSize || botSettings.maxPositionSize,
-      maxDailyLoss: symbolSettings.maxDailyLoss || botSettings.maxDailyLoss,
+        symbolSettings.maxPositionSize ?? defaultSettings.maxPositionSize,
+      maxDailyLoss: symbolSettings.maxDailyLoss ?? defaultSettings.maxDailyLoss,
       stopLossPercentage:
-        symbolSettings.stopLossPercentage || botSettings.stopLossPercentage,
+        symbolSettings.stopLossPercentage ?? defaultSettings.stopLossPercentage,
       takeProfitCount:
-        symbolSettings.takeProfitCount || botSettings.takeProfitCount,
+        symbolSettings.takeProfitCount ?? defaultSettings.takeProfitCount,
       takeProfitPercentage:
-        symbolSettings.takeProfitPercentage || botSettings.takeProfitPercentage,
-      orderType: symbolSettings.orderType || botSettings.orderType,
-      orderSize: symbolSettings.orderSize || botSettings.orderSize,
-      leverage: symbolSettings.leverage || botSettings.leverage,
-      strategy: symbolSettings.strategy || botSettings.strategy,
+        symbolSettings.takeProfitPercentage ??
+        defaultSettings.takeProfitPercentage,
+      orderType: symbolSettings.orderType ?? defaultSettings.orderType,
+      orderSize: symbolSettings.orderSize ?? defaultSettings.orderSize,
+      leverage: symbolSettings.leverage ?? defaultSettings.leverage,
+      strategy: symbolSettings.strategy ?? defaultSettings.strategy,
       enableAutoTrading:
-        symbolSettings.enableAutoTrading !== undefined
-          ? symbolSettings.enableAutoTrading
-          : botSettings.enableAutoTrading,
+        symbolSettings.enableAutoTrading ?? defaultSettings.enableAutoTrading,
       enableNotifications:
-        symbolSettings.enableNotifications !== undefined
-          ? symbolSettings.enableNotifications
-          : botSettings.enableNotifications,
+        symbolSettings.enableNotifications ??
+        defaultSettings.enableNotifications,
     };
   }, [symbolSettings, botSettings]);
+
+  console.log('mergedSettings.takeProfitPercentage:', symbolSettings);
 
   const handleSectionChange = useCallback(
     (sectionKey: string) => {
@@ -131,20 +148,54 @@ const SymbolSettings: React.FC<SymbolSettingsProps> = ({
   );
 
   const handleSettingChange = useCallback(
-    (key: keyof SymbolSettingsState, value: any) => {
-      updateSetting(key, value);
-      setHasChanges(true);
+    (key: string, value: any) => {
+      // Map UI keys to SymbolSettings keys
+      const keyMapping: {[key: string]: keyof SymbolSettingsType} = {
+        maxPositionSize: 'maxPositionSize',
+        maxDailyLoss: 'maxDailyLoss',
+        stopLossPercentage: 'stopLossPercentage',
+        takeProfitCount: 'takeProfitCount',
+        takeProfitPercentage: 'takeProfitPercentage',
+        orderType: 'orderType',
+        orderSize: 'orderSize',
+        leverage: 'leverage',
+        strategy: 'strategy',
+        enableAutoTrading: 'enableAutoTrading',
+        enableNotifications: 'enableNotifications',
+      };
+
+      const mappedKey = keyMapping[key];
+      if (mappedKey) {
+        updateSetting(mappedKey, value);
+        setHasChanges(true);
+      }
     },
     [updateSetting],
   );
 
   const handleSave = useCallback(() => {
-    if (mergedSettings) {
-      saveSettings(mergedSettings);
+    if (mergedSettings && symbolSettings) {
+      // Only save the symbol-specific settings, not the merged ones
+      const settingsToSave = {
+        maxPositionSize: mergedSettings.maxPositionSize,
+        maxDailyLoss: mergedSettings.maxDailyLoss,
+        stopLossPercentage: mergedSettings.stopLossPercentage,
+        takeProfitCount: mergedSettings.takeProfitCount,
+        takeProfitPercentage: mergedSettings.takeProfitPercentage,
+        orderType: mergedSettings.orderType,
+        orderSize: mergedSettings.orderSize,
+        leverage: mergedSettings.leverage,
+        strategy: mergedSettings.strategy,
+        enableAutoTrading: mergedSettings.enableAutoTrading,
+        enableNotifications: mergedSettings.enableNotifications,
+        isCustomized: true,
+      };
+
+      saveSettings(settingsToSave);
       onClose();
       setHasChanges(false);
     }
-  }, [symbol, mergedSettings, saveSettings, onClose]);
+  }, [symbol, mergedSettings, symbolSettings, saveSettings, onClose]);
 
   const handleReset = useCallback(() => {
     Alert.alert(
@@ -229,9 +280,9 @@ const SymbolSettings: React.FC<SymbolSettingsProps> = ({
               onValueChange={value =>
                 handleSettingChange('maxPositionSize', value)
               }
-              minimumValue={100}
-              maximumValue={10000}
-              step={100}
+              minimumValue={1}
+              maximumValue={1000}
+              step={1}
               suffix=" USDT"
             />
           </View>
@@ -365,13 +416,12 @@ const SymbolSettings: React.FC<SymbolSettingsProps> = ({
             <SliderControl
               value={mergedSettings.orderSize}
               onValueChange={value => handleSettingChange('orderSize', value)}
-              minimumValue={10}
+              minimumValue={1}
               maximumValue={1000}
-              step={10}
+              step={1}
               suffix=" USDT"
             />
           </View>
-
           <View style={{marginBottom: 20 * scaleH}}>
             <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
               Đòn bẩy

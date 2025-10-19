@@ -1,5 +1,6 @@
 import {createSelector} from 'reselect';
 import {RootState} from '../index';
+import {Ticker} from './index';
 
 // Base selectors
 export const selectCCXTState = (state: RootState) => state.ccxt;
@@ -120,6 +121,23 @@ export const selectTickersByVolume = createSelector(
   [selectUSDTTickers],
   tickers => {
     return tickers.sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, 20);
+  },
+);
+
+// Get all tickers from all exchanges
+export const selectAllTickers = createSelector([selectTickers], tickers => {
+  const allTickers: Ticker[] = [];
+  Object.values(tickers).forEach(exchangeTickers => {
+    allTickers.push(...exchangeTickers);
+  });
+  return allTickers;
+});
+
+// Get all USDT tickers from all exchanges
+export const selectAllUSDTTickers = createSelector(
+  [selectAllTickers],
+  tickers => {
+    return tickers.filter(ticker => ticker.symbol.includes('USDT'));
   },
 );
 

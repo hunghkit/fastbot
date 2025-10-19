@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, StyleSheet} from 'react-native';
+import {View, Text, StyleSheet, TextInput} from 'react-native';
 import Slider from 'react-native-slider';
 import {COLORS} from '../../constants/theme';
 import {scaleH, scaleW} from '../../utils/dimensions';
@@ -60,14 +60,38 @@ const SliderControl: React.FC<SliderControlProps> = ({
           animationType="timing"
         />
       </View>
-      <Text
-        style={[
-          styles.sliderValue,
-          {color: disabled ? COLORS.textDescription : COLORS.textYellow},
-        ]}>
-        {Math.round(value * 100) / 100}
-        {suffix}
-      </Text>
+      <View
+        style={{
+          minWidth: 80,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+        }}>
+        <TextInput
+          value={(Math.round(value * 100) / 100).toString()}
+          style={[
+            styles.sliderValue,
+            {
+              paddingHorizontal: 5,
+              textAlign: 'right',
+              minWidth: 30,
+              color: disabled ? COLORS.textDescription : COLORS.textYellow,
+            },
+          ]}
+          keyboardType="numeric"
+          onChangeText={text => {
+            const numValue = parseFloat(text) || 0;
+            onValueChange(numValue);
+          }}
+        />
+        <Text
+          style={[
+            styles.sliderValue,
+            {color: disabled ? COLORS.textDescription : COLORS.textYellow},
+          ]}>
+          {suffix}
+        </Text>
+      </View>
     </View>
   );
 };
@@ -88,8 +112,6 @@ const styles = StyleSheet.create({
   sliderValue: {
     fontSize: 14 * scaleW,
     fontWeight: '600',
-    marginLeft: 12 * scaleW,
-    minWidth: 50 * scaleW,
     textAlign: 'right',
   },
 });

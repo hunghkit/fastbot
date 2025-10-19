@@ -38,13 +38,13 @@ const TickerList: React.FC<TickerListProps> = ({
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   // Load more states
-  const [displayedItems, setDisplayedItems] = useState(10);
+  const [displayedItems, setDisplayedItems] = useState(50);
   const [loadingMore, setLoadingMore] = useState(false);
 
   const {tickers, loading, error, loadTickers} = useCCXTTickers();
 
   useEffect(() => {
-    loadTickers('binance'); // Pass exchange parameter
+    loadTickers('bitget'); // Pass exchange parameter
   }, [loadTickers]);
 
   // Filter and sort tickers based on search query and sort options
@@ -56,9 +56,10 @@ const TickerList: React.FC<TickerListProps> = ({
       const query = searchQuery.toLowerCase();
 
       return (
-        symbol.includes(query) ||
-        baseSymbol.includes(query) ||
-        quoteSymbol.includes(query)
+        symbol !== 'usdcusdt' &&
+        (symbol.includes(query) ||
+          baseSymbol.includes(query) ||
+          quoteSymbol.includes(query))
       );
     });
 
@@ -104,8 +105,8 @@ const TickerList: React.FC<TickerListProps> = ({
   const hasMore = displayedItems < filteredTickers.length;
 
   const handleRefresh = () => {
-    setDisplayedItems(10); // Reset to default
-    loadTickers('binance'); // Pass exchange parameter
+    setDisplayedItems(50); // Reset to default
+    loadTickers('bitget'); // Pass exchange parameter
     onRefresh?.();
   };
 
@@ -115,7 +116,7 @@ const TickerList: React.FC<TickerListProps> = ({
     setLoadingMore(true);
     // Simulate loading delay
     setTimeout(() => {
-      setDisplayedItems(prev => prev + 10);
+      setDisplayedItems(prev => prev + 50);
       setLoadingMore(false);
     }, 500);
   };
@@ -123,6 +124,7 @@ const TickerList: React.FC<TickerListProps> = ({
   const handleTickerPress = (ticker: Ticker) => {
     navigation.navigate('CurrencyDetailScreen', {
       symbol: ticker.symbol,
+      ticker,
     });
   };
 
@@ -210,7 +212,7 @@ const TickerList: React.FC<TickerListProps> = ({
         }}>
         {loadingMore && <ActivityIndicator size="small" color={COLORS.text} />}
         <Text color={COLORS.text} size={16} font="medium">
-          Tải thêm {Math.min(10, filteredTickers.length - displayedItems)} mục (
+          Tải thêm {Math.min(50, filteredTickers.length - displayedItems)} mục (
           {filteredTickers.length - displayedItems} còn lại)
         </Text>
       </TouchableOpacity>

@@ -7,7 +7,6 @@ import {
   formatPrice,
   formatVolume,
   formatPercentage,
-  formatNumber,
 } from '../../../utils/formatters';
 import {useCCXTCurrencyDetail} from '../../../store/ccxt/hooks';
 import {useNavigation} from '@react-navigation/native';

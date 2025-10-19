@@ -35,6 +35,9 @@ const BotDetailScreen = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'logs' | 'settings'>(
     'overview',
   );
+  const [gridSubTab, setGridSubTab] = useState<
+    'config' | 'priceRange' | 'levels' | 'tpSl' | 'rebalance'
+  >('config');
 
   const bot = bots.find(b => b.id === botId);
 
@@ -365,56 +368,356 @@ const BotDetailScreen = () => {
 
   const renderSettings = () => (
     <ScrollView style={styles.tabContent} showsVerticalScrollIndicator={false}>
-      <View style={styles.settingsContainer}>
-        <Text font="bold" size={16} color="white" marginBottom={12 * scaleH}>
-          Cài đặt Bot
-        </Text>
+      {/* Nếu là Grid strategy, hiển thị thành các tab con để dễ nhìn */}
+      {bot.strategy === 'Grid' ? (
+        <>
+          <View style={styles.settingsContainer}>
+            <Text
+              font="bold"
+              size={16}
+              color="white"
+              marginBottom={12 * scaleH}>
+              Cài đặt Grid
+            </Text>
 
-        <View style={styles.settingItem}>
-          <Text size={14} color="white">
-            Risk per Trade
-          </Text>
-          <Text size={12} color={COLORS.textDescription}>
-            {bot.settings.riskPerTrade}%
-          </Text>
-        </View>
+            {/* Segmented tabs cho Grid settings */}
+            <View style={styles.tabsContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.tab,
+                  gridSubTab === 'config' && styles.activeTab,
+                ]}
+                onPress={() => setGridSubTab('config')}>
+                <Icon
+                  name="settings"
+                  size={16}
+                  color={
+                    gridSubTab === 'config' ? 'white' : COLORS.textDescription
+                  }
+                />
+                <Text
+                  size={12}
+                  color={
+                    gridSubTab === 'config' ? 'white' : COLORS.textDescription
+                  }
+                  marginLeft={4 * scaleW}>
+                  Cài đặt
+                </Text>
+              </TouchableOpacity>
 
-        <View style={styles.settingItem}>
-          <Text size={14} color="white">
-            Risk Reward Ratio
-          </Text>
-          <Text size={12} color={COLORS.textDescription}>
-            {bot.settings.riskRewardRatio}:1
-          </Text>
-        </View>
+              <TouchableOpacity
+                style={[
+                  styles.tab,
+                  gridSubTab === 'priceRange' && styles.activeTab,
+                ]}
+                onPress={() => setGridSubTab('priceRange')}>
+                <Icon
+                  name="pie-chart"
+                  size={16}
+                  color={
+                    gridSubTab === 'priceRange'
+                      ? 'white'
+                      : COLORS.textDescription
+                  }
+                />
+                <Text
+                  size={12}
+                  color={
+                    gridSubTab === 'priceRange'
+                      ? 'white'
+                      : COLORS.textDescription
+                  }
+                  marginLeft={4 * scaleW}>
+                  Price Range
+                </Text>
+              </TouchableOpacity>
 
-        <View style={styles.settingItem}>
-          <Text size={14} color="white">
-            Max Drawdown
-          </Text>
-          <Text size={12} color={COLORS.textDescription}>
-            {bot.settings.maxDrawdown}%
-          </Text>
-        </View>
+              <TouchableOpacity
+                style={[
+                  styles.tab,
+                  gridSubTab === 'levels' && styles.activeTab,
+                ]}
+                onPress={() => setGridSubTab('levels')}>
+                <Icon
+                  name="bar-chart-2"
+                  size={16}
+                  color={
+                    gridSubTab === 'levels' ? 'white' : COLORS.textDescription
+                  }
+                />
+                <Text
+                  size={12}
+                  color={
+                    gridSubTab === 'levels' ? 'white' : COLORS.textDescription
+                  }
+                  marginLeft={4 * scaleW}>
+                  Sell/Buy Levels
+                </Text>
+              </TouchableOpacity>
 
-        <View style={styles.settingItem}>
-          <Text size={14} color="white">
-            Leverage
-          </Text>
-          <Text size={12} color={COLORS.textDescription}>
-            {bot.settings.leverage}x
-          </Text>
-        </View>
+              <TouchableOpacity
+                style={[styles.tab, gridSubTab === 'tpSl' && styles.activeTab]}
+                onPress={() => setGridSubTab('tpSl')}>
+                <Icon
+                  name="target"
+                  size={16}
+                  color={
+                    gridSubTab === 'tpSl' ? 'white' : COLORS.textDescription
+                  }
+                />
+                <Text
+                  size={12}
+                  color={
+                    gridSubTab === 'tpSl' ? 'white' : COLORS.textDescription
+                  }
+                  marginLeft={4 * scaleW}>
+                  TP/SL Levels
+                </Text>
+              </TouchableOpacity>
 
-        <View style={styles.settingItem}>
-          <Text size={14} color="white">
-            Main Timeframe
+              <TouchableOpacity
+                style={[
+                  styles.tab,
+                  gridSubTab === 'rebalance' && styles.activeTab,
+                ]}
+                onPress={() => setGridSubTab('rebalance')}>
+                <Icon
+                  name="refresh-cw"
+                  size={16}
+                  color={
+                    gridSubTab === 'rebalance'
+                      ? 'white'
+                      : COLORS.textDescription
+                  }
+                />
+                <Text
+                  size={12}
+                  color={
+                    gridSubTab === 'rebalance'
+                      ? 'white'
+                      : COLORS.textDescription
+                  }
+                  marginLeft={4 * scaleW}>
+                  Rebalance
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Nội dung theo tab con */}
+            {gridSubTab === 'config' && (
+              <>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    Grid Spacing
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridSpacing}%
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    Grid Levels
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridLevels} Levels
+                  </Text>
+                </View>
+              </>
+            )}
+
+            {gridSubTab === 'priceRange' && (
+              <>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    Grid Range (%)
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridRangePercent || 0}%
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    SL Distance (%)
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridSLDistancePercent || 0}%
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    Chế độ thiết lập
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridPriceRangeMode === 'fixed'
+                      ? 'Giá cố định'
+                      : 'Phần trăm'}
+                  </Text>
+                </View>
+                {bot.settings.gridPriceRangeMode === 'fixed' ? (
+                  <>
+                    <View style={styles.settingItem}>
+                      <Text size={14} color="white">
+                        Giá tối thiểu
+                      </Text>
+                      <Text size={12} color={COLORS.textDescription}>
+                        {bot.settings.gridMinPrice}
+                      </Text>
+                    </View>
+                    <View style={styles.settingItem}>
+                      <Text size={14} color="white">
+                        Giá tối đa
+                      </Text>
+                      <Text size={12} color={COLORS.textDescription}>
+                        {bot.settings.gridMaxPrice}
+                      </Text>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.settingItem}>
+                      <Text size={14} color="white">
+                        Min (%) dưới giá hiện tại
+                      </Text>
+                      <Text size={12} color={COLORS.textDescription}>
+                        {bot.settings.gridMinPricePercent || 0}%
+                      </Text>
+                    </View>
+                    <View style={styles.settingItem}>
+                      <Text size={14} color="white">
+                        Max (%) trên giá hiện tại
+                      </Text>
+                      <Text size={12} color={COLORS.textDescription}>
+                        {bot.settings.gridMaxPricePercent || 0}%
+                      </Text>
+                    </View>
+                  </>
+                )}
+              </>
+            )}
+
+            {gridSubTab === 'levels' && (
+              <>
+                {/* Danh sách Sell / Buy rút gọn theo gridLevels */}
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    Số mức Sell/Buy
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridLevels}
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color={COLORS.textDescription}>
+                    Danh sách chi tiết mức giá sẽ hiển thị khi bot đang chạy.
+                  </Text>
+                </View>
+              </>
+            )}
+
+            {gridSubTab === 'tpSl' && (
+              <>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    TP Mode
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {(bot.settings as any).gridTPMode || 'percentage'}
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    TP Percentage
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {(bot.settings as any).gridTPPercentage ?? 0}%
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    SL Mode
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {(bot.settings as any).gridSLMode || 'percentage'}
+                  </Text>
+                </View>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    SL Percentage
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {(bot.settings as any).gridSLPercentage ?? 0}%
+                  </Text>
+                </View>
+              </>
+            )}
+
+            {gridSubTab === 'rebalance' && (
+              <>
+                <View style={styles.settingItem}>
+                  <Text size={14} color="white">
+                    Grid Rebalance Percent
+                  </Text>
+                  <Text size={12} color={COLORS.textDescription}>
+                    {bot.settings.gridRebalancePercent}%
+                  </Text>
+                </View>
+              </>
+            )}
+          </View>
+        </>
+      ) : (
+        // Mặc định: hiển thị cài đặt chung cho các strategy khác
+        <View style={styles.settingsContainer}>
+          <Text font="bold" size={16} color="white" marginBottom={12 * scaleH}>
+            Cài đặt Bot
           </Text>
-          <Text size={12} color={COLORS.textDescription}>
-            {bot.settings.mainTimeframe}
-          </Text>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Risk per Trade
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings.riskPerTrade}%
+            </Text>
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Risk Reward Ratio
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings.riskRewardRatio}:1
+            </Text>
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Max Drawdown
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings.maxDrawdown}%
+            </Text>
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Leverage
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings.leverage}x
+            </Text>
+          </View>
+
+          <View style={styles.settingItem}>
+            <Text size={14} color="white">
+              Main Timeframe
+            </Text>
+            <Text size={12} color={COLORS.textDescription}>
+              {bot.settings.mainTimeframe}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
     </ScrollView>
   );
 

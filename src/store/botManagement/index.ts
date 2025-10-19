@@ -96,6 +96,13 @@ export interface BotSettings {
   gridSpacing: number;
   gridLevels: number;
   gridRebalancePercent: number;
+  gridRangePercent: number;
+  gridSLDistancePercent: number;
+  gridPriceRangeMode: 'percentage' | 'fixed';
+  gridMinPrice: number;
+  gridMaxPrice: number;
+  gridMinPricePercent: number;
+  gridMaxPricePercent: number;
 
   // Trading Pairs
   whitelist: string[];
@@ -187,6 +194,13 @@ const defaultBotSettings: BotSettings = {
   gridSpacing: 1.0,
   gridLevels: 10,
   gridRebalancePercent: 5.0,
+  gridRangePercent: 3.0,
+  gridSLDistancePercent: 2.0,
+  gridPriceRangeMode: 'percentage',
+  gridMinPrice: 0,
+  gridMaxPrice: 0,
+  gridMinPricePercent: 5.0,
+  gridMaxPricePercent: 5.0,
 
   // Trading Pairs
   whitelist: ['BTCUSDT', 'ETHUSDT', 'ADAUSDT'],

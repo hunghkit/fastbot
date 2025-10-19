@@ -45,31 +45,37 @@ export const loadSymbolSettings = createAsyncThunk(
       // Get BotSettings from Redux state
       const state = getState() as any;
       const symbolSettings = state.symbolSettings?.settings?.[symbol];
-      const botSettings = symbolSettings || state.botSettings;
+      const botSettings = state.botSettings;
+
+      // If symbol settings already exist, return them
+      if (symbolSettings) {
+        return {symbol, settings: symbolSettings};
+      }
 
       // Create default settings from BotSettings
       const defaultSettings: SymbolSettings = {
         symbol,
-        maxPositionSize: botSettings.fixedVolume,
-        maxDailyLoss: botSettings.maxDrawdown,
-        takeProfitCount: botSettings.takeProfitCount,
-        stopLossPercentage: botSettings.riskPerTrade,
-        takeProfitPercentage:
-          symbolSettings?.takeProfitPercentage || botSettings.riskRewardRatio,
-        orderType: botSettings.orderType?.toLowerCase() as
-          | 'market'
-          | 'limit'
-          | 'stop',
-        orderSize: botSettings.fixedVolume,
-        leverage: botSettings.leverage,
-        strategy: botSettings.tradingMode?.toLowerCase() as
-          | 'manual'
-          | 'dca'
-          | 'grid'
-          | 'martingale',
+        maxPositionSize: botSettings.fixedVolume || 100,
+        maxDailyLoss: botSettings.maxDrawdown || 10,
+        takeProfitCount: botSettings.takeProfitCount || 1,
+        stopLossPercentage: botSettings.riskPerTrade || 2,
+        takeProfitPercentage: botSettings.takeProfitPercentage || 2,
+        orderType:
+          (botSettings.orderType?.toLowerCase() as
+            | 'market'
+            | 'limit'
+            | 'stop') || 'market',
+        orderSize: botSettings.fixedVolume || 100,
+        leverage: botSettings.leverage || 1,
+        strategy:
+          (botSettings.tradingMode?.toLowerCase() as
+            | 'manual'
+            | 'dca'
+            | 'grid'
+            | 'martingale') || 'manual',
         enableAutoTrading: botSettings.tradingMode !== 'Manual',
         enableNotifications:
-          botSettings.telegramAlerts || botSettings.discordAlerts,
+          botSettings.telegramAlerts || botSettings.discordAlerts || false,
         isCustomized: false,
         lastUpdated: Date.now(),
       };
@@ -244,6 +250,25 @@ const symbolSettingsSlice = createSlice({
             ...settings,
             lastUpdated: Date.now(),
           };
+        } else {
+          // Create new settings if they don't exist
+          state.settings[symbol] = {
+            symbol,
+            maxPositionSize: 0,
+            maxDailyLoss: 0,
+            stopLossPercentage: 0,
+            takeProfitCount: 1,
+            takeProfitPercentage: 0,
+            orderType: 'market',
+            orderSize: 0,
+            leverage: 1,
+            strategy: 'manual',
+            enableAutoTrading: false,
+            enableNotifications: false,
+            isCustomized: true,
+            lastUpdated: Date.now(),
+            ...settings,
+          };
         }
         state.loading[symbol] = false;
       })
@@ -269,6 +294,7 @@ const symbolSettingsSlice = createSlice({
           maxPositionSize: 1000,
           maxDailyLoss: 100,
           stopLossPercentage: 2,
+          takeProfitCount: 1,
           takeProfitPercentage: 5,
           orderType: 'market',
           orderSize: 100,

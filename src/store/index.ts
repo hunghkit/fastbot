@@ -18,6 +18,7 @@ import botLogs from './botLogs';
 import multiExchangeData from './multiExchangeData';
 import symbolSettings from './symbolSettings';
 import exchangeData from './exchangeData';
+import scan from './scan';
 
 const reducers = combineReducers({
   [api.reducerPath]: api.reducer,
@@ -36,6 +37,7 @@ const reducers = combineReducers({
   multiExchangeData,
   symbolSettings,
   exchangeData,
+  scan,
 });
 
 const storage = new MMKV();
@@ -71,6 +73,7 @@ const persistConfig = {
     'multiExchangeData',
     'symbolSettings',
     'exchangeData',
+    'scan',
   ],
 };
 

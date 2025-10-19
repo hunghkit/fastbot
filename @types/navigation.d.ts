@@ -23,6 +23,7 @@ export type RootStackParamList = {
   AllOrders: undefined;
   CurrencyDetailScreen: {symbol: string};
   ExchangeConnected: undefined;
+  AnalyticScreen?: {symbol?: string};
   ExchangeDataDetail: {dataType: 'balance' | 'positions' | 'orders'};
 };
 

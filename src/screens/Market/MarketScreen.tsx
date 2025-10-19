@@ -1,8 +1,5 @@
 import React, {useState, useCallback} from 'react';
 import {View} from 'react-native';
-import Text from '../../components/Text/Text';
-import {COLORS} from '../../constants/theme';
-import {scaleH} from '../../utils/dimensions';
 import LayoutContainer from '../../components/Layout/LayoutContainer';
 import CommonHeader from '../../components/CommonHeader/CommonHeader';
 import {TickerList} from '../../components/TickerList';

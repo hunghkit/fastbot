@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {View, StyleSheet, ScrollView, TouchableOpacity} from 'react-native';
 import Text from '../Text/Text';
 import {Icon} from '../Icon';
@@ -40,22 +40,6 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
     supplyLevels,
     demandLevels,
   } = useTechnicalAnalysis(exchangeId, symbol, bot?.settings);
-
-  // Debug: Log the data to see what we're getting
-  console.log('TechnicalIndicatorsDisplay Debug:', {
-    exchangeId,
-    symbol,
-    hasData,
-    indicators,
-    ema21,
-    ema50,
-    ema89,
-    ema200,
-    rsi,
-    adx,
-    supplyLevels,
-    demandLevels,
-  });
 
   if (!hasData || !indicators) {
     return (
@@ -576,6 +560,10 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
   };
 
   const tradingSignal = calculateTradingSignal();
+  // Grid segmented tabs to keep UI aligned
+  const [gridTab, setGridTab] = useState<'overview' | 'levels' | 'tp' | 'sl'>(
+    'overview',
+  );
 
   // Update bot levels based on signal direction
   const updateBotLevelsForSignal = () => {
@@ -917,8 +905,62 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
           {/* Grid Levels for Grid Strategy */}
           {tradingSignal.signal === 'GRID' && (
             <View style={styles.tradingLevelsContainer}>
-              {/* Grid Levels for Grid Strategy */}
-              {tradingSignal.gridLevelsAbove && (
+              {/* Segmented tabs inside Grid section */}
+              <View style={styles.tabsContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.tab,
+                    gridTab === 'overview' && styles.activeTab,
+                  ]}
+                  onPress={() => setGridTab('overview')}>
+                  <Text
+                    size={12}
+                    color={
+                      gridTab === 'overview' ? 'white' : COLORS.textDescription
+                    }
+                    marginLeft={4 * scaleW}>
+                    Tổng quan
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.tab, gridTab === 'levels' && styles.activeTab]}
+                  onPress={() => setGridTab('levels')}>
+                  <Text
+                    size={12}
+                    color={
+                      gridTab === 'levels' ? 'white' : COLORS.textDescription
+                    }
+                    marginLeft={4 * scaleW}>
+                    Sell/Buy
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.tab, gridTab === 'tp' && styles.activeTab]}
+                  onPress={() => setGridTab('tp')}>
+                  <Text
+                    size={12}
+                    color={gridTab === 'tp' ? 'white' : COLORS.textDescription}
+                    marginLeft={4 * scaleW}>
+                    TP Levels
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.tab, gridTab === 'sl' && styles.activeTab]}
+                  onPress={() => setGridTab('sl')}>
+                  <Text
+                    size={12}
+                    color={gridTab === 'sl' ? 'white' : COLORS.textDescription}
+                    marginLeft={4 * scaleW}>
+                    SL Levels
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Grid content per tab */}
+              {tradingSignal.gridLevelsAbove && gridTab === 'overview' && (
                 <>
                   <View style={styles.tradingLevelItem}>
                     <View style={styles.levelIndicator}>
@@ -930,14 +972,9 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
                       />
                     </View>
                     <Text font="medium" size={12} color="white">
-                      Grid Strategy - TP theo space, SL ngoài khoảng:
-                    </Text>
-                    <Text
-                      size={10}
-                      color={COLORS.textDescription}
-                      marginTop={4}>
-                      Khoảng giá: {tradingSignal.gridRangePercent || 3}% | Hiển
-                      thị {tradingSignal.actualLevels || 3} mức gần nhất
+                      Grid Strategy - TP theo space, SL ngoài khoảng: Khoảng
+                      giá: {tradingSignal.gridRangePercent || 3}% | Hiển thị{' '}
+                      {tradingSignal.actualLevels || 3} mức gần nhất
                     </Text>
                   </View>
 
@@ -1057,8 +1094,67 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
                       </View>
                     ),
                   )}
+                </>
+              )}
 
-                  {/* Grid TP Levels - TP theo space với % */}
+              {/* Levels Tab */}
+              {gridTab === 'levels' && (
+                <>
+                  {tradingSignal.gridLevelsAbove?.map(
+                    (level: number, index: number) => (
+                      <View
+                        key={`levels_above_${index}`}
+                        style={styles.tradingLevelItem}>
+                        <View style={styles.levelIndicator}>
+                          <View
+                            style={[
+                              styles.levelBar,
+                              {backgroundColor: COLORS.warning},
+                            ]}
+                          />
+                        </View>
+                        <Text font="medium" size={12} color="white">
+                          Sell {index + 1}:
+                        </Text>
+                        <View style={{flex: 1, alignItems: 'flex-end'}}>
+                          <Text font="medium" size={12} color="white">
+                            {formatPrice(level)}
+                          </Text>
+                        </View>
+                      </View>
+                    ),
+                  )}
+
+                  {tradingSignal.gridLevelsBelow?.map(
+                    (level: number, index: number) => (
+                      <View
+                        key={`levels_below_${index}`}
+                        style={styles.tradingLevelItem}>
+                        <View style={styles.levelIndicator}>
+                          <View
+                            style={[
+                              styles.levelBar,
+                              {backgroundColor: COLORS.textGreen},
+                            ]}
+                          />
+                        </View>
+                        <Text font="medium" size={12} color="white">
+                          Buy {index + 1}:
+                        </Text>
+                        <View style={{flex: 1, alignItems: 'flex-end'}}>
+                          <Text font="medium" size={12} color="white">
+                            {formatPrice(level)}
+                          </Text>
+                        </View>
+                      </View>
+                    ),
+                  )}
+                </>
+              )}
+
+              {/* TP Tab */}
+              {gridTab === 'tp' && (
+                <>
                   {tradingSignal.gridTPLevels &&
                     tradingSignal.gridTPLevels.length > 0 && (
                       <>
@@ -1105,8 +1201,12 @@ const TechnicalIndicatorsDisplay: React.FC<TechnicalIndicatorsDisplayProps> = ({
                         ))}
                       </>
                     )}
+                </>
+              )}
 
-                  {/* Grid SL Levels - SL ở bên ngoài khoảng giá */}
+              {/* SL Tab */}
+              {gridTab === 'sl' && (
+                <>
                   {tradingSignal.gridSLLevels &&
                     tradingSignal.gridSLLevels.length > 0 && (
                       <>
@@ -1857,6 +1957,27 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.darkColor,
     borderRadius: 8 * scaleH,
     padding: 12 * scaleH,
+  },
+  // Segmented tabs styles (reuse from other screens)
+  tabsContainer: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.darkColor,
+    borderRadius: 8 * scaleH,
+    padding: 4 * scaleH,
+    marginBottom: 8 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.primaryColor,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8 * scaleH,
+    borderRadius: 6 * scaleH,
+  },
+  activeTab: {
+    backgroundColor: COLORS.buttonColor,
   },
   tradingLevelItem: {
     flexDirection: 'row',

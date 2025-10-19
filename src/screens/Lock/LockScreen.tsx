@@ -1,9 +1,4 @@
-import {
-  View,
-  ImageBackground,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
+import {View, ImageBackground, StyleSheet} from 'react-native';
 import React, {useEffect} from 'react';
 import TouchID, {AuthenticateConfig} from 'react-native-touch-id';
 import {RootStackScreenProps} from '../../../@types/navigation';
@@ -29,13 +24,14 @@ const LockScreen = ({navigation}: RootStackScreenProps<'Lock'>) => {
     unifiedErrors: false,
     passcodeFallback: true,
   };
-  const handleUnlock = () => {
+
+  useEffect(() => {
     TouchID.authenticate('Vui lòng xác thực', optionConfig)
       .then((success: any) => {
         navigation.navigate('MainTabs');
       })
       .catch((error: any) => {});
-  };
+  }, []);
 
   const handleLogin = () => {
     navigation.navigate('Login');
@@ -81,21 +77,6 @@ const LockScreen = ({navigation}: RootStackScreenProps<'Lock'>) => {
               Cho bản thân!
             </Text>
           </Text>
-          <TouchableOpacity onPress={handleUnlock}>
-            <ImageBackground
-              source={images.darkerButton}
-              resizeMode="stretch"
-              style={{
-                width: 370 * scaleH,
-                height: 53 * scaleH,
-                justifyContent: 'center',
-                alignItems: 'center',
-                alignSelf: 'center',
-                marginTop: 35 * scaleH,
-              }}>
-              <Text color={COLORS.text}>Nhấn tiếp tục</Text>
-            </ImageBackground>
-          </TouchableOpacity>
           <Text
             style={styles.bottomText}
             center

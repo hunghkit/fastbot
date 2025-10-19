@@ -320,6 +320,16 @@ const BotSettingsScreen: React.FC<RootStackScreenProps<'Setting'>> = ({
           suffix=" Levels"
         />
       </SettingItem>
+      <SettingItem label="Take Profit Percent" input>
+        <SliderControl
+          value={orderSettings.takeProfitPercentage || 3}
+          onValueChange={orderSettings.setTakeProfitPercentage}
+          minimumValue={0.5}
+          maximumValue={20}
+          step={0.5}
+          suffix=" %"
+        />
+      </SettingItem>
     </View>
   );
 

@@ -22,6 +22,7 @@ import {
   setOrderType,
   setTakeProfitCount,
   setTakeProfitLevels,
+  setTakeProfitPercentage,
 
   // Strategy Settings Actions
   setStrategyType,
@@ -213,6 +214,10 @@ export const useOrderSettings = () => {
     ),
     setTakeProfitCount: useCallback(
       (value: number) => dispatch(setTakeProfitCount(value)),
+      [dispatch],
+    ),
+    setTakeProfitPercentage: useCallback(
+      (value: number) => dispatch(setTakeProfitPercentage(value)),
       [dispatch],
     ),
     setTakeProfitLevels: useCallback(

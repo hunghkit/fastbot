@@ -14,6 +14,7 @@ export interface BotSettingsState {
   trailingStepPercent: number;
   breakEven: boolean;
   breakEvenTriggerRR: number;
+  takeProfitPercentage: number;
 
   // Order Settings
   volumeMode: string;
@@ -69,6 +70,13 @@ export interface BotSettingsState {
   gridRebalancePercent: number;
   gridRangePercent: number; // Khoảng giá grid xung quanh current price
   gridSLDistancePercent: number; // Khoảng cách SL từ grid range
+
+  // Grid Price Range Settings
+  gridPriceRangeMode: 'percentage' | 'fixed';
+  gridMinPrice: number;
+  gridMaxPrice: number;
+  gridMinPricePercent: number; // % từ current price
+  gridMaxPricePercent: number; // % từ current price
 
   // Grid TP/SL Settings
   gridTPMode: 'percentage' | 'supply_demand' | 'fixed';
@@ -128,6 +136,7 @@ const initialState: BotSettingsState = {
   orderType: 'Market',
   takeProfitCount: 4,
   takeProfitLevels: [],
+  takeProfitPercentage: 2,
 
   // Strategy Settings
   strategyType: 'Trend',
@@ -170,6 +179,13 @@ const initialState: BotSettingsState = {
   gridRebalancePercent: 5.0,
   gridRangePercent: 3.0, // Khoảng giá grid 3% mặc định
   gridSLDistancePercent: 2.0, // SL cách grid range 2% mặc định
+
+  // Grid Price Range Settings
+  gridPriceRangeMode: 'percentage',
+  gridMinPrice: 0,
+  gridMaxPrice: 0,
+  gridMinPricePercent: 5.0, // 5% dưới current price
+  gridMaxPricePercent: 5.0, // 5% trên current price
 
   // Grid TP/SL Settings
   gridTPMode: 'percentage',
@@ -282,7 +298,9 @@ const botSettingsSlice = createSlice({
     ) => {
       state.takeProfitLevels = action.payload;
     },
-
+    setTakeProfitPercentage: (state, action: PayloadAction<number>) => {
+      state.takeProfitPercentage = action.payload;
+    },
     // Strategy Settings Actions
     setStrategyType: (state, action: PayloadAction<string>) => {
       state.strategyType = action.payload;
@@ -390,6 +408,26 @@ const botSettingsSlice = createSlice({
     },
     setGridSLDistancePercent: (state, action: PayloadAction<number>) => {
       state.gridSLDistancePercent = action.payload;
+    },
+
+    // Grid Price Range Actions
+    setGridPriceRangeMode: (
+      state,
+      action: PayloadAction<'percentage' | 'fixed'>,
+    ) => {
+      state.gridPriceRangeMode = action.payload;
+    },
+    setGridMinPrice: (state, action: PayloadAction<number>) => {
+      state.gridMinPrice = action.payload;
+    },
+    setGridMaxPrice: (state, action: PayloadAction<number>) => {
+      state.gridMaxPrice = action.payload;
+    },
+    setGridMinPricePercent: (state, action: PayloadAction<number>) => {
+      state.gridMinPricePercent = action.payload;
+    },
+    setGridMaxPricePercent: (state, action: PayloadAction<number>) => {
+      state.gridMaxPricePercent = action.payload;
     },
 
     // Grid TP Actions
@@ -511,7 +549,7 @@ export const {
   setOrderType,
   setTakeProfitCount,
   setTakeProfitLevels,
-
+  setTakeProfitPercentage,
   // Strategy Settings
   setStrategyType,
   setMainTimeframe,
@@ -551,6 +589,13 @@ export const {
   setGridSpacing,
   setGridLevels,
   setGridRebalancePercent,
+  setGridRangePercent,
+  setGridSLDistancePercent,
+  setGridPriceRangeMode,
+  setGridMinPrice,
+  setGridMaxPrice,
+  setGridMinPricePercent,
+  setGridMaxPricePercent,
 
   // Grid TP/SL Settings
   setGridTPMode,

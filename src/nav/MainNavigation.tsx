@@ -24,6 +24,7 @@ import BotDetailScreen from '../screens/BotDetail/BotDetailScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import ExchangeConnectedScreen from '../screens/ExchangeConnected/ExchangeConnectedScreen';
 import ExchangeDataDetailScreen from '../screens/ExchangeDataDetail/ExchangeDataDetailScreen';
+import AnalyticScreen from '../screens/Analytic/AnalyticScreen';
 
 const optionNavigator: StackNavigationOptions = {
   headerShown: false,
@@ -59,6 +60,8 @@ const MainNavigation = () => {
           name="CurrencyDetailScreen"
           component={CurrencyDetailScreen}
         />
+        <MainStack.Screen name="AnalyticScreen" component={AnalyticScreen} />
+
         <MainStack.Screen
           name="ExchangeConnected"
           component={ExchangeConnectedScreen}

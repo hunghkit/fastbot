@@ -49,7 +49,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
   isNewBot = false,
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'info' | 'risk' | 'strategy' | 'orders' | 'pairs'
+    'info' | 'strategy' | 'orders' | 'pairs'
   >('info');
   const [hasChanges, setHasChanges] = useState(false);
   const [fadeAnim] = useState(new Animated.Value(1));
@@ -138,6 +138,13 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       gridSpacing: botSettingsData.gridSpacing || 1.0,
       gridLevels: botSettingsData.gridLevels || 10,
       gridRebalancePercent: botSettingsData.gridRebalancePercent || 5.0,
+      gridRangePercent: botSettingsData.gridRangePercent || 3.0,
+      gridSLDistancePercent: botSettingsData.gridSLDistancePercent || 2.0,
+      gridPriceRangeMode: botSettingsData.gridPriceRangeMode || 'percentage',
+      gridMinPrice: botSettingsData.gridMinPrice || 0,
+      gridMaxPrice: botSettingsData.gridMaxPrice || 0,
+      gridMinPricePercent: botSettingsData.gridMinPricePercent || 5.0,
+      gridMaxPricePercent: botSettingsData.gridMaxPricePercent || 5.0,
 
       // Trading Pairs
       whitelist: botSettingsData.whitelist || ['BTCUSDT', 'ETHUSDT', 'ADAUSDT'],
@@ -262,10 +269,9 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
   const tabs = [
     {id: 'info', label: 'Thông tin', icon: 'info'},
-    {id: 'risk', label: 'Rủi ro', icon: 'shield'},
     {id: 'strategy', label: 'Chiến lược', icon: 'target'},
     {id: 'orders', label: 'Lệnh', icon: 'layers'},
-    {id: 'pairs', label: 'Cặp trading', icon: 'grid'},
+    {id: 'pairs', label: 'Pair', icon: 'grid'},
   ];
 
   const renderTabButton = (tab: (typeof tabs)[0]) => (
@@ -294,12 +300,28 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
   const renderTabBar = () => (
     <View style={styles.tabBar}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabScrollContent}>
-        {tabs.map(renderTabButton)}
-      </ScrollView>
+      <View style={[styles.tabScrollContent]}>
+        <View style={styles.toggleRow}>
+          {tabs.map(tab => (
+            <TouchableOpacity
+              key={tab.id}
+              style={[
+                styles.toggleButton,
+                activeTab === tab.id && styles.toggleButtonActive,
+              ]}
+              onPress={() => setActiveTab(tab.id as any)}>
+              <Text
+                font="medium"
+                size={14}
+                color={
+                  activeTab === tab.id ? COLORS.text : COLORS.textDescription
+                }>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
     </View>
   );
 
@@ -309,7 +331,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       showsVerticalScrollIndicator={false}>
       <View style={styles.tabContent}>
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Tên Bot
           </Text>
           <Text
@@ -328,7 +354,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Exchange
           </Text>
           <Text
@@ -350,7 +380,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Symbol
           </Text>
           <Text
@@ -370,7 +404,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Bot Status */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Trạng thái Bot
           </Text>
           <View style={styles.statusContainer}>
@@ -391,95 +429,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
     </ScrollView>
   );
 
-  const renderRiskManagement = () => (
-    <ScrollView
-      style={styles.tabScrollView}
-      showsVerticalScrollIndicator={false}>
-      <View style={styles.tabContent}>
-        <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
-            Risk per Trade (%)
-          </Text>
-          <Text
-            size={12}
-            color={COLORS.textDescription}
-            marginBottom={12 * scaleH}>
-            Phần trăm rủi ro cho mỗi lệnh trading
-          </Text>
-          <SliderControl
-            value={localSettings.riskPerTrade || 2}
-            onValueChange={value => updateLocalSetting('riskPerTrade', value)}
-            minimumValue={0.1}
-            maximumValue={10}
-            step={0.1}
-            suffix="%"
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
-            Risk Reward Ratio
-          </Text>
-          <Text
-            size={12}
-            color={COLORS.textDescription}
-            marginBottom={12 * scaleH}>
-            Tỷ lệ risk/reward mong muốn
-          </Text>
-          <SliderControl
-            value={localSettings.riskRewardRatio || 2.0}
-            onValueChange={value =>
-              updateLocalSetting('riskRewardRatio', value)
-            }
-            minimumValue={1.0}
-            maximumValue={5.0}
-            step={0.1}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
-            Max Drawdown (%)
-          </Text>
-          <Text
-            size={12}
-            color={COLORS.textDescription}
-            marginBottom={12 * scaleH}>
-            Mức drawdown tối đa cho phép
-          </Text>
-          <SliderControl
-            value={localSettings.maxDrawdown || 15}
-            onValueChange={value => updateLocalSetting('maxDrawdown', value)}
-            minimumValue={5}
-            maximumValue={50}
-            step={1}
-            suffix="%"
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
-            Max Orders per Day
-          </Text>
-          <Text
-            size={12}
-            color={COLORS.textDescription}
-            marginBottom={12 * scaleH}>
-            Số lệnh tối đa mỗi ngày
-          </Text>
-          <SliderControl
-            value={localSettings.maxOrdersPerDay || 10}
-            onValueChange={value =>
-              updateLocalSetting('maxOrdersPerDay', value)
-            }
-            minimumValue={1}
-            maximumValue={100}
-            step={1}
-          />
-        </View>
-      </View>
-    </ScrollView>
-  );
+  // Risk management tab removed as it depends on strategy
 
   const renderStrategySettings = () => (
     <ScrollView
@@ -488,7 +438,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       <View style={styles.tabContent}>
         {/* Strategy Type Selection */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Chiến lược Trading
           </Text>
           <Text
@@ -535,7 +489,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Strategy Information */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Thông tin chiến lược
           </Text>
           <View style={styles.strategyInfoContainer}>
@@ -586,7 +544,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Main Timeframe */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Timeframe chính
           </Text>
           <Text
@@ -629,7 +591,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* EMA Settings - Hiển thị cho tất cả chiến lược */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             EMA Settings
           </Text>
           <Text
@@ -657,7 +623,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* RSI Settings - Hiển thị cho tất cả chiến lược */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             RSI Period
           </Text>
           <Text
@@ -676,7 +646,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             RSI Overbought
           </Text>
           <Text
@@ -695,7 +669,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             RSI Oversold
           </Text>
           <Text
@@ -721,7 +699,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 ADX Period
               </Text>
@@ -744,7 +722,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 ADX Threshold
               </Text>
@@ -775,7 +753,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Supply Levels
               </Text>
@@ -799,7 +777,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Demand Levels
               </Text>
@@ -823,7 +801,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Supply Strength
               </Text>
@@ -849,7 +827,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Demand Strength
               </Text>
@@ -880,7 +858,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
             <View style={styles.section}>
               <View style={styles.settingRow}>
                 <View style={styles.settingInfo}>
-                  <Text font="bold" size={16} color="white">
+                  <Text font="bold" size={16} color={COLORS.text}>
                     Bật DCA
                   </Text>
                   <Text size={12} color={COLORS.textDescription}>
@@ -898,7 +876,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                   }}
                   thumbColor={
                     localSettings.dcaEnabled
-                      ? COLORS.white
+                      ? COLORS.text
                       : COLORS.textDescription
                   }
                 />
@@ -912,7 +890,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                   <Text
                     font="bold"
                     size={16}
-                    color="white"
+                    color={COLORS.text}
                     marginBottom={8 * scaleH}>
                     Chế độ DCA
                   </Text>
@@ -935,7 +913,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                         size={14}
                         color={
                           localSettings.dcaMode === 'price'
-                            ? COLORS.white
+                            ? COLORS.text
                             : COLORS.textDescription
                         }>
                         Giá cố định
@@ -955,7 +933,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                         size={14}
                         color={
                           localSettings.dcaMode === 'percentage'
-                            ? COLORS.white
+                            ? COLORS.text
                             : COLORS.textDescription
                         }>
                         % theo TP gần nhất
@@ -970,7 +948,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     <Text
                       font="bold"
                       size={16}
-                      color="white"
+                      color={COLORS.text}
                       marginBottom={8 * scaleH}>
                       Giá DCA
                     </Text>
@@ -999,7 +977,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     <Text
                       font="bold"
                       size={16}
-                      color="white"
+                      color={COLORS.text}
                       marginBottom={8 * scaleH}>
                       Phần trăm DCA
                     </Text>
@@ -1029,7 +1007,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Tùy chỉnh Stop Loss
               </Text>
@@ -1052,7 +1030,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     size={14}
                     color={
                       localSettings.stopLossMode === 'risk'
-                        ? COLORS.white
+                        ? COLORS.text
                         : COLORS.textDescription
                     }>
                     Theo Risk %
@@ -1070,7 +1048,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     size={14}
                     color={
                       localSettings.stopLossMode === 'price'
-                        ? COLORS.white
+                        ? COLORS.text
                         : COLORS.textDescription
                     }>
                     Giá cố định
@@ -1090,7 +1068,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     size={14}
                     color={
                       localSettings.stopLossMode === 'supply_demand'
-                        ? COLORS.white
+                        ? COLORS.text
                         : COLORS.textDescription
                     }>
                     Supply/Demand
@@ -1105,7 +1083,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                 <Text
                   font="bold"
                   size={16}
-                  color="white"
+                  color={COLORS.text}
                   marginBottom={8 * scaleH}>
                   Giá Stop Loss
                 </Text>
@@ -1134,7 +1112,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                 <View style={styles.section}>
                   <View style={styles.settingRow}>
                     <View style={styles.settingInfo}>
-                      <Text font="bold" size={16} color="white">
+                      <Text font="bold" size={16} color={COLORS.text}>
                         Bật Supply/Demand SL
                       </Text>
                       <Text size={12} color={COLORS.textDescription}>
@@ -1152,7 +1130,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                       }}
                       thumbColor={
                         localSettings.stopLossSupplyDemandEnabled
-                          ? COLORS.white
+                          ? COLORS.text
                           : COLORS.textDescription
                       }
                     />
@@ -1164,7 +1142,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     <Text
                       font="bold"
                       size={16}
-                      color="white"
+                      color={COLORS.text}
                       marginBottom={8 * scaleH}>
                       Số nến phân tích
                     </Text>
@@ -1198,7 +1176,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 DCA Levels
               </Text>
@@ -1222,7 +1200,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 DCA Step Percent
               </Text>
@@ -1248,7 +1226,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 DCA Max Levels
               </Text>
@@ -1274,7 +1252,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
             <View style={styles.section}>
               <View style={styles.settingRow}>
                 <View style={styles.settingInfo}>
-                  <Text font="bold" size={16} color="white">
+                  <Text font="bold" size={16} color={COLORS.text}>
                     Bật DCA
                   </Text>
                   <Text size={12} color={COLORS.textDescription}>
@@ -1292,7 +1270,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                   }}
                   thumbColor={
                     localSettings.dcaEnabled
-                      ? COLORS.white
+                      ? COLORS.text
                       : COLORS.textDescription
                   }
                 />
@@ -1306,7 +1284,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                   <Text
                     font="bold"
                     size={16}
-                    color="white"
+                    color={COLORS.text}
                     marginBottom={8 * scaleH}>
                     Chế độ DCA
                   </Text>
@@ -1329,7 +1307,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                         size={14}
                         color={
                           localSettings.dcaMode === 'price'
-                            ? COLORS.white
+                            ? COLORS.text
                             : COLORS.textDescription
                         }>
                         Giá cố định
@@ -1349,7 +1327,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                         size={14}
                         color={
                           localSettings.dcaMode === 'percentage'
-                            ? COLORS.white
+                            ? COLORS.text
                             : COLORS.textDescription
                         }>
                         % theo TP gần nhất
@@ -1364,7 +1342,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     <Text
                       font="bold"
                       size={16}
-                      color="white"
+                      color={COLORS.text}
                       marginBottom={8 * scaleH}>
                       Giá DCA
                     </Text>
@@ -1393,7 +1371,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                     <Text
                       font="bold"
                       size={16}
-                      color="white"
+                      color={COLORS.text}
                       marginBottom={8 * scaleH}>
                       Phần trăm DCA
                     </Text>
@@ -1427,7 +1405,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Grid Spacing
               </Text>
@@ -1453,7 +1431,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Grid Levels
               </Text>
@@ -1477,7 +1455,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Grid Range
               </Text>
@@ -1503,7 +1481,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 SL Distance
               </Text>
@@ -1529,7 +1507,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               <Text
                 font="bold"
                 size={16}
-                color="white"
+                color={COLORS.text}
                 marginBottom={8 * scaleH}>
                 Grid Rebalance Percent
               </Text>
@@ -1549,6 +1527,201 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                 step={0.5}
                 suffix="%"
               />
+            </View>
+
+            {/* Grid Price Range Settings */}
+            <View style={styles.section}>
+              <Text
+                font="bold"
+                size={16}
+                color={COLORS.text}
+                marginBottom={8 * scaleH}>
+                Grid Price Range
+              </Text>
+              <Text
+                size={12}
+                color={COLORS.textDescription}
+                marginBottom={12 * scaleH}>
+                Thiết lập khoảng giá min/max cho grid trading
+              </Text>
+
+              {/* Price Range Mode Toggle */}
+              <View style={styles.toggleContainer}>
+                <Text size={14} color={COLORS.text} marginBottom={8 * scaleH}>
+                  Chế độ thiết lập:
+                </Text>
+                <View style={styles.toggleRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.toggleButton,
+                      localSettings.gridPriceRangeMode === 'percentage' &&
+                        styles.toggleButtonActive,
+                    ]}
+                    onPress={() =>
+                      updateLocalSetting('gridPriceRangeMode', 'percentage')
+                    }>
+                    <Text
+                      size={12}
+                      color={
+                        localSettings.gridPriceRangeMode === 'percentage'
+                          ? 'white'
+                          : COLORS.textDescription
+                      }>
+                      Phần trăm
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.toggleButton,
+                      localSettings.gridPriceRangeMode === 'fixed' &&
+                        styles.toggleButtonActive,
+                    ]}
+                    onPress={() =>
+                      updateLocalSetting('gridPriceRangeMode', 'fixed')
+                    }>
+                    <Text
+                      size={12}
+                      color={
+                        localSettings.gridPriceRangeMode === 'fixed'
+                          ? 'white'
+                          : COLORS.textDescription
+                      }>
+                      Giá cố định
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Percentage Mode */}
+              {localSettings.gridPriceRangeMode === 'percentage' && (
+                <>
+                  <View style={styles.subSection}>
+                    <Text
+                      font="bold"
+                      size={14}
+                      color={COLORS.text}
+                      marginBottom={8 * scaleH}>
+                      Giá tối thiểu (%)
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={8 * scaleH}>
+                      Phần trăm dưới giá hiện tại
+                    </Text>
+                    <SliderControl
+                      value={localSettings.gridMinPricePercent || 5.0}
+                      onValueChange={value =>
+                        updateLocalSetting('gridMinPricePercent', value)
+                      }
+                      minimumValue={1.0}
+                      maximumValue={20.0}
+                      step={0.5}
+                      suffix="%"
+                    />
+                  </View>
+
+                  <View style={styles.subSection}>
+                    <Text
+                      font="bold"
+                      size={14}
+                      color={COLORS.text}
+                      marginBottom={8 * scaleH}>
+                      Giá tối đa (%)
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={8 * scaleH}>
+                      Phần trăm trên giá hiện tại
+                    </Text>
+                    <SliderControl
+                      value={localSettings.gridMaxPricePercent || 5.0}
+                      onValueChange={value =>
+                        updateLocalSetting('gridMaxPricePercent', value)
+                      }
+                      minimumValue={1.0}
+                      maximumValue={20.0}
+                      step={0.5}
+                      suffix="%"
+                    />
+                  </View>
+                </>
+              )}
+
+              {/* Fixed Price Mode */}
+              {localSettings.gridPriceRangeMode === 'fixed' && (
+                <>
+                  <View style={styles.subSection}>
+                    <Text
+                      font="bold"
+                      size={14}
+                      color={COLORS.text}
+                      marginBottom={8 * scaleH}>
+                      Giá tối thiểu
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={8 * scaleH}>
+                      Giá tối thiểu cho grid trading
+                    </Text>
+                    <TextInput
+                      value={localSettings.gridMinPrice?.toString() || ''}
+                      onChangeText={(value: string) =>
+                        updateLocalSetting(
+                          'gridMinPrice',
+                          parseFloat(value) || 0,
+                        )
+                      }
+                      placeholder="Nhập giá tối thiểu"
+                      keyboardType="numeric"
+                      style={styles.priceInput}
+                    />
+                  </View>
+
+                  <View style={styles.subSection}>
+                    <Text
+                      font="bold"
+                      size={14}
+                      color={COLORS.text}
+                      marginBottom={8 * scaleH}>
+                      Giá tối đa
+                    </Text>
+                    <Text
+                      size={12}
+                      color={COLORS.textDescription}
+                      marginBottom={8 * scaleH}>
+                      Giá tối đa cho grid trading
+                    </Text>
+                    <TextInput
+                      value={localSettings.gridMaxPrice?.toString() || ''}
+                      onChangeText={(value: string) =>
+                        updateLocalSetting(
+                          'gridMaxPrice',
+                          parseFloat(value) || 0,
+                        )
+                      }
+                      placeholder="Nhập giá tối đa"
+                      keyboardType="numeric"
+                      style={styles.priceInput}
+                    />
+                  </View>
+                </>
+              )}
+
+              {/* Validation Warning */}
+              {localSettings.gridPriceRangeMode === 'fixed' &&
+                (localSettings.gridMinPrice || 0) > 0 &&
+                (localSettings.gridMaxPrice || 0) > 0 &&
+                (localSettings.gridMinPrice || 0) >=
+                  (localSettings.gridMaxPrice || 0) && (
+                  <View style={styles.warningContainer}>
+                    <Text size={12} color={COLORS.warning}>
+                      ⚠️ Giá tối thiểu phải nhỏ hơn giá tối đa
+                    </Text>
+                  </View>
+                )}
             </View>
           </>
         )}
@@ -1607,7 +1780,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       <View style={styles.tabContent}>
         {/* Leverage Settings */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Leverage
           </Text>
           <Text
@@ -1628,7 +1805,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Volume Mode */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Volume Mode
           </Text>
           <Text
@@ -1660,7 +1841,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Volume Allocation */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Volume Allocation (%)
           </Text>
           <Text
@@ -1684,7 +1869,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         {/* Fixed Volume */}
         {localSettings.volumeMode === 'Fixed Volume' && (
           <View style={styles.section}>
-            <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+            <Text
+              font="bold"
+              size={16}
+              color={COLORS.text}
+              marginBottom={8 * scaleH}>
               Fixed Volume (USDT)
             </Text>
             <Text
@@ -1706,7 +1895,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Order Type */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Order Type
           </Text>
           <Text
@@ -1738,7 +1931,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {/* Take Profit Settings */}
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Take Profit Count
           </Text>
           <Text
@@ -1770,7 +1967,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {localSettings.trailingStop && (
           <View style={styles.section}>
-            <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+            <Text
+              font="bold"
+              size={16}
+              color={COLORS.text}
+              marginBottom={8 * scaleH}>
               Trailing Step (%)
             </Text>
             <Text
@@ -1804,7 +2005,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
 
         {localSettings.breakEven && (
           <View style={styles.section}>
-            <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+            <Text
+              font="bold"
+              size={16}
+              color={COLORS.text}
+              marginBottom={8 * scaleH}>
               Break Even Trigger (RR)
             </Text>
             <Text
@@ -1835,7 +2040,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
       showsVerticalScrollIndicator={false}>
       <View style={styles.tabContent}>
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Whitelist
           </Text>
           <Text
@@ -1854,7 +2063,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Blacklist
           </Text>
           <Text
@@ -1873,7 +2086,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         </View>
 
         <View style={styles.section}>
-          <Text font="bold" size={16} color="white" marginBottom={8 * scaleH}>
+          <Text
+            font="bold"
+            size={16}
+            color={COLORS.text}
+            marginBottom={8 * scaleH}>
             Max Concurrent Positions
           </Text>
           <Text
@@ -1900,8 +2117,6 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
     switch (activeTab) {
       case 'info':
         return renderBotInfo();
-      case 'risk':
-        return renderRiskManagement();
       case 'strategy':
         return renderStrategySettings();
       case 'orders':
@@ -1921,7 +2136,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
         presentationStyle="pageSheet">
         <LayoutContainer noBottomSafeArea>
           <View style={styles.loadingContainer}>
-            <Text font="bold" size={18} color="white" marginBottom={8 * scaleH}>
+            <Text
+              font="bold"
+              size={18}
+              color={COLORS.text}
+              marginBottom={8 * scaleH}>
               Đang tải cài đặt...
             </Text>
             <Text size={14} color={COLORS.textDescription}>
@@ -1952,7 +2171,7 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
               </TouchableOpacity>
 
               <View style={styles.headerTitle}>
-                <Text font="bold" size={18} color="white">
+                <Text font="bold" size={18} color={COLORS.text}>
                   {isNewBot ? 'Tạo Bot mới' : 'Cấu hình Bot'}
                 </Text>
                 <Text size={12} color={COLORS.textDescription}>
@@ -1977,11 +2196,11 @@ const BotConfigModal: React.FC<BotConfigModalProps> = ({
                   },
                 ]}>
                 {isLoading ? (
-                  <Text size={14} color="white" font="medium">
+                  <Text size={14} color={COLORS.text} font="medium">
                     Đang lưu...
                   </Text>
                 ) : (
-                  <Text size={14} color="white" font="medium">
+                  <Text size={14} color={COLORS.text} font="medium">
                     Lưu
                   </Text>
                 )}
@@ -2032,6 +2251,8 @@ const styles = StyleSheet.create({
     borderRadius: 6 * scaleH,
   },
   tabBar: {
+    marginTop: 12 * scaleH,
+    paddingBottom: 12 * scaleH,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.darkerColor,
   },
@@ -2127,6 +2348,51 @@ const styles = StyleSheet.create({
   },
   optionButtonActive: {
     backgroundColor: COLORS.primaryColor,
+  },
+  toggleContainer: {
+    marginBottom: 16 * scaleH,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.darkColor,
+    borderRadius: 8 * scaleH,
+    padding: 4 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.darkerColor,
+  },
+  toggleButton: {
+    flex: 1,
+    paddingVertical: 8 * scaleH,
+    paddingHorizontal: 12 * scaleH,
+    borderRadius: 6 * scaleH,
+    alignItems: 'center',
+  },
+  toggleButtonActive: {
+    backgroundColor: COLORS.buttonColor,
+  },
+  subSection: {
+    marginTop: 16 * scaleH,
+    paddingLeft: 12 * scaleH,
+    borderLeftWidth: 2,
+    borderLeftColor: COLORS.buttonColor,
+  },
+  priceInput: {
+    backgroundColor: COLORS.darkColor,
+    borderRadius: 8 * scaleH,
+    paddingHorizontal: 16 * scaleW,
+    paddingVertical: 12 * scaleH,
+    color: COLORS.text,
+    fontSize: 16 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.inputPlaceHolder,
+  },
+  warningContainer: {
+    marginTop: 12 * scaleH,
+    padding: 12 * scaleH,
+    backgroundColor: COLORS.warning + '20',
+    borderRadius: 8 * scaleH,
+    borderWidth: 1,
+    borderColor: COLORS.warning,
   },
 });
 

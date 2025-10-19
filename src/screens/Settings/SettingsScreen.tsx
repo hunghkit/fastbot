@@ -135,7 +135,6 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
             onPress={() => Alert.alert('2FA', 'Tính năng đang phát triển')}
           />
         </View>
-
         {/* Trading Settings */}
         <View style={{marginBottom: 16 * scaleH}}>
           <Text font="bold" size={14} color="white" marginBottom={8 * scaleH}>
@@ -150,17 +149,13 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 value={notifications}
                 onValueChange={setNotifications}
                 trackColor={{
-                  false: COLORS.inputPlaceHolder,
-                  true: COLORS.text,
+                  false: COLORS.textGreen,
+                  true: COLORS.textGreen,
                 }}
-                thumbColor={
-                  notifications ? COLORS.textGreen : COLORS.textDescription
-                }
               />
             }
             showArrow={false}
           />
-
           <SettingItem
             title="Tự động làm mới"
             subtitle="Tự động cập nhật dữ liệu"
@@ -169,17 +164,13 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 value={autoRefresh}
                 onValueChange={setAutoRefresh}
                 trackColor={{
-                  false: COLORS.inputPlaceHolder,
-                  true: COLORS.text,
+                  false: COLORS.textGreen,
+                  true: COLORS.textGreen,
                 }}
-                thumbColor={
-                  autoRefresh ? COLORS.textGreen : COLORS.textDescription
-                }
               />
             }
             showArrow={false}
           />
-
           <SettingItem
             title="Âm thanh"
             subtitle="Phát âm thanh khi giao dịch"
@@ -188,12 +179,9 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 value={soundEnabled}
                 onValueChange={setSoundEnabled}
                 trackColor={{
-                  false: COLORS.inputPlaceHolder,
-                  true: COLORS.text,
+                  false: COLORS.textGreen,
+                  true: COLORS.textGreen,
                 }}
-                thumbColor={
-                  soundEnabled ? COLORS.textGreen : COLORS.textDescription
-                }
               />
             }
             showArrow={false}
@@ -214,12 +202,9 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 value={biometricEnabled}
                 onValueChange={setBiometricEnabled}
                 trackColor={{
-                  false: COLORS.inputPlaceHolder,
-                  true: COLORS.text,
+                  false: COLORS.textGreen,
+                  true: COLORS.textGreen,
                 }}
-                thumbColor={
-                  biometricEnabled ? COLORS.textGreen : COLORS.textDescription
-                }
               />
             }
             showArrow={false}
@@ -256,12 +241,9 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({navigation}) => {
                 value={darkMode}
                 onValueChange={setDarkMode}
                 trackColor={{
-                  false: COLORS.inputPlaceHolder,
-                  true: COLORS.text,
+                  false: COLORS.textGreen,
+                  true: COLORS.textGreen,
                 }}
-                thumbColor={
-                  darkMode ? COLORS.textGreen : COLORS.textDescription
-                }
               />
             }
             showArrow={false}

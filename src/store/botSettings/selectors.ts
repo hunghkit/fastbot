@@ -11,28 +11,31 @@ export const selectBotSettings = selectBotSettingsState;
 export const selectExchangeSettings = createSelector(
   [selectBotSettingsState],
   botSettings => ({
-    exchange: botSettings?.exchange || 'binance',
+    exchange: botSettings?.exchange || 'bitget',
   }),
 );
 
 // Risk Management selectors
 export const selectRiskManagement = createSelector(
   [selectBotSettingsState],
-  botSettings => ({
-    riskRewardRatio: botSettings?.riskRewardRatio || 2.0,
-    riskPerTrade: botSettings?.riskPerTrade || 2,
-    maxDrawdown: botSettings?.maxDrawdown || 15,
-    maxOrdersPerDay: botSettings?.maxOrdersPerDay || 10,
-    trailingStop: botSettings?.trailingStop || false,
-    trailingStepPercent: botSettings?.trailingStepPercent || 0.5,
-    breakEven: botSettings?.breakEven || false,
-    breakEvenTriggerRR: botSettings?.breakEvenTriggerRR || 1.5,
-    takeProfitCount: botSettings?.takeProfitCount || 4,
-    maxPositionSize: botSettings?.fixedVolume || 100,
-    maxDailyLoss: botSettings?.maxDrawdown || 15,
-    stopLossPercentage: botSettings?.riskPerTrade || 2,
-    takeProfitPercentage: botSettings?.riskRewardRatio || 2.0,
-  }),
+  botSettings => {
+    console.log('selectRiskManagement:', botSettings.takeProfitPercentage);
+    return {
+      riskRewardRatio: botSettings?.riskRewardRatio || 2.0,
+      riskPerTrade: botSettings?.riskPerTrade || 2,
+      maxDrawdown: botSettings?.maxDrawdown || 15,
+      maxOrdersPerDay: botSettings?.maxOrdersPerDay || 10,
+      trailingStop: botSettings?.trailingStop || false,
+      trailingStepPercent: botSettings?.trailingStepPercent || 0.5,
+      breakEven: botSettings?.breakEven || false,
+      breakEvenTriggerRR: botSettings?.breakEvenTriggerRR || 1.5,
+      takeProfitCount: botSettings?.takeProfitCount || 4,
+      maxPositionSize: botSettings?.fixedVolume || 100,
+      maxDailyLoss: botSettings?.maxDrawdown || 15,
+      stopLossPercentage: botSettings?.riskPerTrade || 2,
+      takeProfitPercentage: botSettings?.takeProfitPercentage || 2.0,
+    };
+  },
 );
 
 // Order Settings selectors
@@ -49,7 +52,8 @@ export const selectOrderSettings = createSelector(
       | 'stop',
     takeProfitCount: botSettings?.takeProfitCount || 4,
     takeProfitLevels: botSettings?.takeProfitLevels || [],
-    orderSize: botSettings?.fixedVolume || 100,
+    takeProfitPercentage: botSettings?.takeProfitPercentage || 3,
+    orderSize: botSettings?.fixedVolume || 10,
   }),
 );
 

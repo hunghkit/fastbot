@@ -191,6 +191,11 @@ const initialState: CCXTState = {
   error: null,
 };
 
+const defaultOptions = {
+  market: 'swap',
+  defaultType: 'swap',
+};
+
 // Async Thunks
 export const fetchExchanges = createAsyncThunk(
   'ccxt/fetchExchanges',
@@ -200,7 +205,9 @@ export const fetchExchanges = createAsyncThunk(
       const exchanges: ExchangeInfo[] = exchangeIds.map(id => {
         const ExchangeClass = (ccxt as any)[id];
         if (ExchangeClass) {
-          const exchange = new ExchangeClass();
+          const exchange = new ExchangeClass({
+            options: defaultOptions,
+          });
           return {
             id,
             name: exchange.name || id,
@@ -237,7 +244,10 @@ export const fetchMarkets = createAsyncThunk(
         throw new Error(`Exchange ${exchangeId} not found`);
       }
 
-      const exchange = new ExchangeClass();
+      const exchange = new ExchangeClass({
+        options: defaultOptions,
+      });
+
       const marketsData = await exchange.loadMarkets();
 
       const markets: Market[] = Object.values(marketsData).map(
@@ -286,7 +296,9 @@ export const fetchOhlcvExchange = async (args: {
       throw new Error(`Exchange ${args.exchangeId} not found`);
     }
 
-    const exchange = new ExchangeClass();
+    const exchange = new ExchangeClass({
+      options: defaultOptions,
+    });
     // Fetch the OHLCV array: [ timestamp, open, high, low, close, volume ]
     const ohlcvData: [number, number, number, number, number, number][] =
       await exchange.fetchOHLCV(
@@ -328,7 +340,9 @@ export const fetchTickerExchange = async (args: {
       throw new Error(`Exchange ${args.exchangeId} not found`);
     }
 
-    const exchange = new ExchangeClass();
+    const exchange = new ExchangeClass({
+      options: defaultOptions,
+    });
     const tickersData = await exchange.fetchTicker(args.symbol);
 
     const ticker: Ticker = {
@@ -366,7 +380,9 @@ export const fetchTickers = createAsyncThunk(
         throw new Error(`Exchange ${exchangeId} not found`);
       }
 
-      const exchange = new ExchangeClass();
+      const exchange = new ExchangeClass({
+        options: defaultOptions,
+      });
       const tickersData = await exchange.fetchTickers();
 
       const tickers: Ticker[] = Object.entries(tickersData)
@@ -418,6 +434,7 @@ export const fetchBalance = createAsyncThunk(
         apiKey: apiKey || '',
         secret: secret || '',
         password: password || '',
+        options: defaultOptions,
         ...extractParams,
       });
 
@@ -470,6 +487,7 @@ export const fetchPositions = createAsyncThunk(
         apiKey: apiKey || '',
         secret: secret || '',
         password: password || '',
+        options: defaultOptions,
         ...extractParams,
       });
 
@@ -534,6 +552,7 @@ export const fetchOrders = createAsyncThunk(
         apiKey: apiKey || '',
         secret: secret || '',
         password: password || '',
+        options: defaultOptions,
         ...extractParams,
       });
 
@@ -602,6 +621,7 @@ export const fetchCurrencyDetail = createAsyncThunk(
       }
 
       const exchange = new ExchangeClass({
+        options: defaultOptions,
         ...extractParams,
       });
 
@@ -632,6 +652,50 @@ export const fetchCurrencyDetail = createAsyncThunk(
     } catch (error: any) {
       throw new Error(
         `Failed to fetch currency detail for ${exchangeKey}: ${error.message}`,
+      );
+    }
+  },
+);
+
+export const submitLeverage = createAsyncThunk(
+  'ccxt/submitLeverage',
+  async ({
+    exchangeKey,
+    apiKey,
+    secret,
+    password,
+    symbol,
+    leverage,
+    ...extractParams
+  }: {
+    exchangeKey: keyof typeof ccxt;
+    apiKey?: string;
+    secret?: string;
+    password?: string;
+    symbol: string;
+    leverage: number;
+  }) => {
+    try {
+      const ExchangeClass = ccxt[exchangeKey] as any;
+
+      if (!ExchangeClass) {
+        throw new Error(`Exchange ${exchangeKey} not found`);
+      }
+
+      const exchange = new ExchangeClass({
+        apiKey: apiKey || '',
+        secret: secret || '',
+        password: password || '',
+        options: defaultOptions,
+        ...extractParams,
+      });
+
+      await exchange.setLeverage(leverage, symbol);
+
+      return {exchangeKey, leverage};
+    } catch (error: any) {
+      throw new Error(
+        `Failed to submit leverage for ${exchangeKey}: ${error.message}`,
       );
     }
   },
@@ -680,7 +744,8 @@ export const submitOrder = createAsyncThunk(
         apiKey: apiKey || '',
         secret: secret || '',
         password: password || '',
-        options: (extractParams as any).options,
+        options: defaultOptions,
+        ...extractParams,
       });
 
       // Submit main order
@@ -744,6 +809,9 @@ const ccxtSlice = createSlice({
   name: 'ccxt',
   initialState,
   reducers: {
+    resetOrderSubmission: state => {
+      state.orderSubmissionLoading = false;
+    },
     setSelectedExchange: (state, action: PayloadAction<string>) => {
       state.selectedExchange = action.payload;
     },
@@ -781,6 +849,7 @@ const ccxtSlice = createSlice({
       state.currencyDetailError = null;
     },
     clearOrderSubmission: state => {
+      state.orderSubmissionLoading = false;
       state.orderSubmissionError = null;
       state.lastOrderSubmission = null;
     },
@@ -879,11 +948,17 @@ const ccxtSlice = createSlice({
         state.ordersError = action.error.message || 'Failed to fetch orders';
       });
 
-    // Fetch Currency Detail
     builder
-      .addCase(fetchCurrencyDetail.pending, state => {
+      .addCase(fetchCurrencyDetail.pending, (state, action: any) => {
         state.currencyDetailLoading = true;
         state.currencyDetailError = null;
+        const ticker = action.meta.arg.ticker;
+        const exchangeKey = action.meta.arg.exchangeKey;
+        state.currencyDetail[exchangeKey] = {
+          ...(state.currencyDetail[exchangeKey] || {}),
+          symbol: ticker?.symbol,
+          price: ticker?.last || ticker?.price,
+        };
       })
       .addCase(fetchCurrencyDetail.fulfilled, (state, action) => {
         state.currencyDetailLoading = false;
@@ -924,6 +999,7 @@ export const {
   clearOrders,
   clearCurrencyDetail,
   clearOrderSubmission,
+  resetOrderSubmission,
 } = ccxtSlice.actions;
 
 export default ccxtSlice.reducer;

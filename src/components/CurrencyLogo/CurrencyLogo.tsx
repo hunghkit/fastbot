@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {Image, View, Text, StyleSheet} from 'react-native';
 import PlaceholderCoin from './PlaceholderCoin';
 import simpleCoinLogoService from '../../services/simpleCoinLogoService';
+import {iconurl} from '../../utils/url';
 
 interface CurrencyLogoProps {
   symbol: string;
@@ -20,11 +21,11 @@ const CurrencyLogo: React.FC<CurrencyLogoProps> = ({
 
   // Extract base currency from symbol (e.g., BTCUSDT -> BTC)
   const baseCurrency = symbol
-    .replace(/USDT|USDC|BTC|ETH|BNB$/, '')
-    .toLowerCase();
+    .replace(/-USDT|-USDC$/, '')
+    .replace(/\/USDT|\/USDC$/, '')
+    .replace(/USDT|USDC$/, '');
 
-  // Get logo URL from service
-  const logoUrl = simpleCoinLogoService.getLogoUrl(baseCurrency);
+  const logoUrl = `${iconurl}${baseCurrency}.png`;
 
   return (
     <View style={[styles.container, style]}>
